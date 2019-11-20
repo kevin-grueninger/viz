@@ -613,3 +613,10 @@ healthchecksdb
 MigrationBackup/
 
 # End of https://www.gitignore.io/api/c,c++,java,cmake,python,opencv,windows,visualstudio,visualstudiocode
+
+
+extern/
+extern/**
+
+bin/
+bin/**
