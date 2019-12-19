@@ -43,7 +43,7 @@ void track_faces(xread::ImageBuffer &buff) {
   dlib::frontal_face_detector detector = dlib::get_frontal_face_detector();
   cv::Mat img, face;
   for (;;) {
-    cv::Mat frame = buff.pop_front();
+    cv::Mat frame = buff.pop();
 
     dlib::assign_image(img, dlib::cv_image<dlib::bgr_pixel>(frame));
     auto rects = detector(img);
@@ -96,7 +96,7 @@ int main(int argc, char **argv) {
   std::thread t(read_images, std::ref(cap));
   char path[512] = "";
   for (int i = 0;; ++i) {
-    frame = image_buffer.pop_front();
+    frame = image_buffer.pop();
     dlib::assign_image(img, dlib::cv_image<dlib::bgr_pixel>(frame));
     auto rects = detector(img);
 

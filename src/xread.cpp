@@ -12,7 +12,7 @@ ImageBuffer::ImageBuffer(size_t backbuffer) : m_backbuffer(backbuffer){
 
 }
 
-cv::Mat ImageBuffer::pop_front()
+cv::Mat ImageBuffer::pop()
 {
   //std::cout << "reading..." << std::endl;
   if (cnt == 0)

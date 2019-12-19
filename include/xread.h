@@ -31,7 +31,7 @@ public:
 public:
   //std::shared_ptr<std::thread> setProvider(std::function<cv::Mat(void)>);
 
-  cv::Mat pop_front();
+  cv::Mat pop();
   void push(const cv::Mat& a);
   unsigned getSize();
 };
