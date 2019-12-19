@@ -3,31 +3,48 @@
 #include <algorithm>
 #include <iostream>
 
-namespace xread {
+#include <chrono>
 
-	cv::Mat ImageBuffer::pop_front() {
-		std::unique_lock<std::mutex> read_mutex(x_mutex);
-		cv.wait(read_mutex, [&] { return m_read_ready && !buffer.empty(); });
+namespace xread
+{
 
-		cv::Mat ret = buffer.front();
-		buffer.pop();
-		if (buffer.empty()) {
-			m_read_ready = false;
-			write_condition.notify_one();
-		}
-		return ret;
-	}
+ImageBuffer::ImageBuffer(size_t backbuffer) : m_backbuffer(backbuffer){
 
-	void ImageBuffer::push(const cv::Mat &a) {
-		std::unique_lock<std::mutex> write_mutex(x_mutex);
-		buffer.emplace(a);
-		if (buffer.size() >= 5)
-			m_read_ready = true;
-
-		if (buffer.size() > 5000) {
-			write_condition.wait(write_mutex, [&] { return buffer.size() < 10; });
-		}
-		cv.notify_one();
-
-	}
 }
+
+cv::Mat ImageBuffer::pop_front()
+{
+  //std::cout << "reading..." << std::endl;
+  if (cnt == 0)
+  {
+    std::unique_lock<std::mutex> rc(read_mutex);
+    cv.wait(rc);
+  }
+  std::unique_lock<std::mutex> rg(x_mutex);
+  cv::Mat ret = buffer.front();
+  buffer.pop_front();
+  --cnt;
+  cv.notify_one();
+  //std::cout << "finished reading: " << cnt << std::endl;
+  return ret;
+}
+
+void ImageBuffer::push(const cv::Mat &a)
+{
+  //std::cout << "writing..." << std::endl;
+
+  if (cnt > m_backbuffer) {
+    std::unique_lock<std::mutex> wc(write_mutex);
+    cv.wait(wc, [&] { return cnt < 10; });
+  }
+
+  std::unique_lock<std::mutex> wg(x_mutex);
+  buffer.emplace_back(a);
+  cv.notify_one();
+  ++cnt;
+
+  //std::cout << "finished writing: " << cnt << std::endl;
+}
+unsigned ImageBuffer::getSize() { return buffer.size(); }
+
+} // namespace xread

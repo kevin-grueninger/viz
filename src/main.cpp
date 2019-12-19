@@ -13,17 +13,17 @@
 #include "xread.h"
 #include <thread>
 
+//
+//
+//
+ R"t(vid.mp4)t"
 
+xread::ImageBuffer image_buffer(32000);
+xread::ImageBuffer track_buffer(4000);
 
-xread::ImageBuffer image_buffer;
+auto fmt = "F:/CodeRepo/Bachelor/viz/faces/face_%d%d.jpg";
 
-void read_images() {
-  cv::VideoCapture cap = cv::VideoCapture(VID_URL);
-
-  if (!cap.isOpened()) {
-    std::cout << "Error opening video stream or file\n";
-    return;
-  }
+void read_images(cv::VideoCapture &cap) {
   cv::Mat frame;
 
   for (;;) {
@@ -31,78 +31,72 @@ void read_images() {
     if (frame.empty()) {
       break;
     }
-    cv::resize(frame, frame, {600, 400});
+    // cv::resize(frame, frame, {600, 400});
     image_buffer.push(frame);
   }
+
+  cap.release();
+  cv::destroyAllWindows();
 }
 
-int main(int argc, char **argv) {
-
+void track_faces(xread::ImageBuffer &buff) {
   dlib::frontal_face_detector detector = dlib::get_frontal_face_detector();
-
-  cv::namedWindow("viz", cv::WINDOW_AUTOSIZE);
-  cv::VideoCapture cap = cv::VideoCapture(VID_URL);
-
-  // Check if camera opened successfully
-  /*
-  if (!cap.isOpened()) {
-    std::cout << "Error opening video stream or file\n";
-    return -1;
-  }
-
-  cv::Mat frame;
-  cv::Mat face;
-
-  dlib::rectangle rect;
-  dlib::array2d<dlib::bgr_pixel> img;
-
-  for (int i = 0;; ++i) {
-    cap >> frame;
-    if (frame.empty()) {
-      std::cout << "read " << i << " frames\n";
-      break;
-    }
-
-    cv::resize(frame, frame, {600, 400});
+  cv::Mat img, face;
+  for (;;) {
+    cv::Mat frame = buff.pop_front();
 
     dlib::assign_image(img, dlib::cv_image<dlib::bgr_pixel>(frame));
     auto rects = detector(img);
 
-    int track_no = 0;
-    for (auto &rect : rects) {
+	if (rects.size() == 0)
+      continue;
 
-      cv::Rect face_rect{cv::Point{rect.left(), rect.top()},
-                         cv::Point{rect.right(), rect.bottom()}};
-      std::cout << face_rect.x << " " << face_rect.y << " " << face_rect.width
-                << " " << face_rect.height << std::endl;
+	auto rect = rects[0];
 
-      if (face_rect.x + face_rect.width >= frame.cols || face_rect.x < 0 ||
-          frame.rows < face_rect.y + face_rect.height || face_rect.y < 0) {
-        continue;
-      }
-
-      face = cv::Mat(frame, face_rect);
-      cv::imshow("track " + track_no, face);
-      cv::moveWindow("track " + track_no, track_no * 200, 100);
-      cv::rectangle(frame, face_rect, {0, 0, 0});
-      ++track_no;
+    cv::Rect face_rect{cv::Point{rect.left(), rect.top()},
+                       cv::Point{rect.right(), rect.bottom()}};
+    std::cout << face_rect.x << " " << face_rect.y << " " << face_rect.width
+              << " " << face_rect.height << std::endl;
+	
+    if (face_rect.x + face_rect.width >= frame.cols || face_rect.x < 0 ||
+        frame.rows < face_rect.y + face_rect.height || face_rect.y < 0) {
+      continue;
     }
 
-    cv::imshow("viz", frame);
-    if (cv::waitKey(25) == 27) {
-      std::cout << "quit!\n";
-      break;
-    }
+	face = cv::Mat(frame, face_rect);
+    cv::resize(face, face, {200, 200});
+    track_buffer.push(face);
   }
-  cap.release();
-  cv::destroyAllWindows();
-  */
-  std::thread t(read_images);
+}
+
+int main(int argc, char **argv) {
+  const size_t buffer_size = 20000;
+  std::vector<cv::Mat> video_buffer(buffer_size);
+  dlib::frontal_face_detector detector = dlib::get_frontal_face_detector();
+
+  // cv::startWindowThread();
+  // cv::namedWindow("viz", cv::WINDOW_AUTOSIZE);
+
+  cv::VideoCapture cap = cv::VideoCapture(VID_URL);
 
   dlib::array2d<dlib::bgr_pixel> img;
-  cv::Mat face;
+  cv::Mat frame, face;
+
+  if (!cap.isOpened()) {
+    std::cout << "Error opening video stream or file\n";
+    return EXIT_FAILURE;
+  }
+
+  int codec = cv::VideoWriter::fourcc('X', '2', '6', '4');
+  // int codec = cap.get(cv::CAP_PROP_FOURCC);
+  double fps = cap.get(cv::CAP_PROP_FPS);
+  cv::VideoWriter writer =
+      cv::VideoWriter("out.mp4", codec, fps, cv::Size2i{200, 200});
+
+  std::thread t(read_images, std::ref(cap));
+  char path[512] = "";
   for (int i = 0;; ++i) {
-    cv::Mat frame = image_buffer.pop_front();
+    frame = image_buffer.pop_front();
     dlib::assign_image(img, dlib::cv_image<dlib::bgr_pixel>(frame));
     auto rects = detector(img);
 
@@ -121,20 +115,30 @@ int main(int argc, char **argv) {
 
       face = cv::Mat(frame, face_rect);
       cv::resize(face, face, {200, 200});
-      cv::imshow("track " + track_no, face);
-      cv::moveWindow("track " + track_no, track_no * 200, 100);
+      video_buffer.push_back(face);
+      // cv::imshow("track " + track_no, face);
+      // cv::moveWindow("track " + track_no, track_no * 200, 100);
       cv::rectangle(frame, face_rect, {0, 0, 0});
-      ++track_no;
-    }
 
-    cv::imshow("viz", frame);
-    if (cv::waitKey(25) == 27) {
-      std::cout << "quit!\n";
-      break;
+      // sprintf(path, fmt, i, track_no);
+      // std::cout << "writing into " << path << std::endl;
+
+      // cv::imwrite(path, face);
+      ++track_no;
+      if ((track_no % buffer_size) == 0) {
+        for (const cv::Mat &f : video_buffer) {
+          writer.write(f);
+        }
+      }
     }
+    std::cout << i << "\n";
+
+    // cv::imshow("viz", frame);
+    // if (cv::waitKey(1) == 27) {
+    //  std::cout << "quit!\n";
+    //  break;
+    //}
   }
 
-  cap.release();
-  cv::destroyAllWindows();
   return 0;
 }

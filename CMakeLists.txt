@@ -12,16 +12,35 @@ set(SRC
 )
 
 set(HEADER
-	"include/xread.h"
+"include/xread.h"
 )
 
 set(SSI_HEADER
-	include/stream_tracker.h
+include/stream_tracker.h
 )
 
 set(SSI_SRC
-	src/stream_tracker.cpp
+src/stream_tracker.cpp
 )
+
+set(SHARED_HEADER
+"include/xread.h"
+"include/vizshared.h"
+)
+
+set(SHARED_SRC
+	src/xread.cpp
+	src/vizshared.cpp
+)
+
+set(BOOST_ROOT "F:\\CodeRepo\\boost_1_70_0" CACHE PATH "BOOST_PATH")
+# set(PYTHON_PATH "F:\\Programme\\Python3.61" CACHE PATH "PYTHON_PATH")
+# set(PYTHON_INCLUDE "F:\\Programme\\Python3.61\\include" CACHE PATH "PYTHON_INCLUDE")
+# set(PYTHON_LIB "F:\\Programme\\Python3.61\\libs" CACHE PATH "PYTHON_LIB")
+set(Python3_ROOT_DIR "F:\\Programme\\Python3.61")
+find_package(Python3 3.6.7 EXACT REQUIRED)
+find_package(Boost REQUIRED)
+
 
 include_directories( ${PROJECT_SOURCE_DIR}/include)
 include_directories(SYSTEM ${PROJECT_SOURCE_DIR}/extern/OpenCV)
@@ -45,9 +64,15 @@ find_package(dlib REQUIRED PATHS ${PROJECT_SOURCE_DIR}/extern/dlib/lib/cmake)
 
 add_executable( ${PROJECT_NAME} ${SRC} ${HEADER})
 add_library(ssidlib SHARED ${SSI_SRC} ${SSI_HEADER})
+add_library(vizshared SHARED ${SHARED_SRC} ${SHARED_HEADER})
 
 target_link_libraries(${PROJECT_NAME} PRIVATE OpenCV dlib::dlib)
 target_link_libraries(ssidlib PRIVATE OpenCV dlib::dlib)
+target_link_libraries(vizshared PRIVATE OpenCV dlib::dlib ${PYTHON_LIBRARY} ${Boost_LIBRARIES})
+
+target_include_directories(vizshared SYSTEM PRIVATE ${Boost_INCLUDE_DIR})
+target_include_directories(vizshared SYSTEM PRIVATE ${PYTHON_INCLUDE_DIRS})
+
 
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /MD")
 set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /MDd")
