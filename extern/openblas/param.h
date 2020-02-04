@@ -1696,11 +1696,11 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define ZGEMM_DEFAULT_P 256
 
 #ifdef WINDOWS_ABI
-#define SGEMM_DEFAULT_Q 192
+#define SGEMM_DEFAULT_Q 320
 #define DGEMM_DEFAULT_Q 128
 #else
-#define SGEMM_DEFAULT_Q 192
-#define DGEMM_DEFAULT_Q 128
+#define SGEMM_DEFAULT_Q 384
+#define DGEMM_DEFAULT_Q 256
 #endif
 #define CGEMM_DEFAULT_Q 192
 #define ZGEMM_DEFAULT_Q 128
@@ -2588,6 +2588,38 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #define SYMV_P	16
 
+// Darwin / Cross
+#if defined(OS_DARWIN) && defined(CROSS)
+
+#define SGEMM_DEFAULT_UNROLL_M  2
+#define SGEMM_DEFAULT_UNROLL_N  2
+
+#define DGEMM_DEFAULT_UNROLL_M  2
+#define DGEMM_DEFAULT_UNROLL_N  2
+
+#define CGEMM_DEFAULT_UNROLL_M  2
+#define CGEMM_DEFAULT_UNROLL_N  2
+
+#define ZGEMM_DEFAULT_UNROLL_M  2
+#define ZGEMM_DEFAULT_UNROLL_N  2
+
+#define SGEMM_DEFAULT_P	128
+#define DGEMM_DEFAULT_P	128
+#define CGEMM_DEFAULT_P 96
+#define ZGEMM_DEFAULT_P 64
+
+#define SGEMM_DEFAULT_Q 240
+#define DGEMM_DEFAULT_Q 120
+#define CGEMM_DEFAULT_Q 120
+#define ZGEMM_DEFAULT_Q 120
+
+#define SGEMM_DEFAULT_R 12288
+#define DGEMM_DEFAULT_R 8192
+#define CGEMM_DEFAULT_R 4096
+#define ZGEMM_DEFAULT_R 4096
+
+#else // Linux / Native
+
 #if defined(CORTEXA53) || defined(CORTEXA57) || \
     defined(CORTEXA72) || defined(CORTEXA73) || \
     defined(FALKOR)    || defined(TSV110)
@@ -2604,30 +2636,15 @@ USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define ZGEMM_DEFAULT_UNROLL_M  4
 #define ZGEMM_DEFAULT_UNROLL_N  4
 
-/*FIXME: this should be using the cache size, but there is currently no easy way to
-query that on ARM. So if getarch counted more than 8 cores we simply assume the host
-is a big desktop or server with abundant cache rather than a phone or embedded device */ 
-#if NUM_CORES > 8
-  #define SGEMM_DEFAULT_P 512
-  #define DGEMM_DEFAULT_P 256
-  #define CGEMM_DEFAULT_P 256
-  #define ZGEMM_DEFAULT_P 128
+#define SGEMM_DEFAULT_P	512
+#define DGEMM_DEFAULT_P	256
+#define CGEMM_DEFAULT_P 256
+#define ZGEMM_DEFAULT_P 128
 
-  #define SGEMM_DEFAULT_Q 1024
-  #define DGEMM_DEFAULT_Q 512
-  #define CGEMM_DEFAULT_Q 512
-  #define ZGEMM_DEFAULT_Q 512
-#else
-  #define SGEMM_DEFAULT_P 128
-  #define DGEMM_DEFAULT_P 160
-  #define CGEMM_DEFAULT_P 128
-  #define ZGEMM_DEFAULT_P 128
-
-  #define SGEMM_DEFAULT_Q 352
-  #define DGEMM_DEFAULT_Q 128
-  #define CGEMM_DEFAULT_Q 224
-  #define ZGEMM_DEFAULT_Q 112
-#endif
+#define SGEMM_DEFAULT_Q 1024
+#define DGEMM_DEFAULT_Q 512
+#define CGEMM_DEFAULT_Q 512
+#define ZGEMM_DEFAULT_Q 512
 
 #define SGEMM_DEFAULT_R 4096
 #define DGEMM_DEFAULT_R 4096
@@ -2722,6 +2739,8 @@ is a big desktop or server with abundant cache rather than a phone or embedded d
 #define ZGEMM_DEFAULT_R 4096
 
 #endif // Cores
+
+#endif // Linux / Darwin
 
 #endif // ARMv8
 

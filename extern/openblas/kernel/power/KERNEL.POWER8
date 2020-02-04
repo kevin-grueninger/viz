@@ -89,14 +89,14 @@ ZTRSMKERNEL_RT	= ../generic/trsm_kernel_RT.c
 #SMINKERNEL   = ../arm/min.c
 #DMINKERNEL   = ../arm/min.c
 #
-ISAMAXKERNEL = isamax_power8.S
+ISAMAXKERNEL = isamax.c
 IDAMAXKERNEL = idamax.c
-ICAMAXKERNEL = icamax_power8.S
+ICAMAXKERNEL = icamax.c
 IZAMAXKERNEL = izamax.c
 #
-ISAMINKERNEL = isamin_power8.S
+ISAMINKERNEL = isamin.c
 IDAMINKERNEL = idamin.c
-ICAMINKERNEL = icamin_power8.S
+ICAMINKERNEL = icamin.c
 IZAMINKERNEL = izamin.c
 #
 #ISMAXKERNEL  = ../arm/imax.c
@@ -112,7 +112,7 @@ ZASUMKERNEL  = zasum.c
 #
 SAXPYKERNEL  = saxpy.c
 DAXPYKERNEL  = daxpy.c
-CAXPYKERNEL  = caxpy_power8.S
+CAXPYKERNEL  = caxpy.c
 ZAXPYKERNEL  = zaxpy.c
 #
 SCOPYKERNEL  = scopy.c

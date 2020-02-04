@@ -13,6 +13,7 @@ set(SRC
 
 set(HEADER
 "include/xread.h"
+"include/expose_python.h"
 )
 
 set(SSI_HEADER
@@ -26,11 +27,13 @@ src/stream_tracker.cpp
 set(SHARED_HEADER
 "include/xread.h"
 "include/vizshared.h"
+"include/py_tracker/py_tracker.h"
 )
 
 set(SHARED_SRC
 	src/xread.cpp
 	src/vizshared.cpp
+	src/py_tracker/py_tracker.cpp
 )
 
 set(BOOST_ROOT "F:\\CodeRepo\\boost_1_70_0" CACHE PATH "BOOST_PATH")
@@ -71,8 +74,17 @@ target_link_libraries(ssidlib PRIVATE OpenCV dlib::dlib)
 target_link_libraries(vizshared PRIVATE OpenCV dlib::dlib ${PYTHON_LIBRARY} ${Boost_LIBRARIES})
 
 target_include_directories(vizshared SYSTEM PRIVATE ${Boost_INCLUDE_DIR})
-target_include_directories(vizshared SYSTEM PRIVATE ${PYTHON_INCLUDE_DIRS})
-
+target_include_directories(vizshared SYSTEM PRIVATE ${PYTHON_INCLUDE_DIR})
+target_link_libraries(vizshared PRIVATE "F:/CodeRepo/boost_1_70_0/bin.v2/libs/python/build/msvc-14.2/release/address-model-64/link-static/python-3.6/threading-multi/libboost_python36-vc142-mt-x64-1_70.lib")
 
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /MD")
 set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /MDd")
+
+
+# add_custom_command(vizshared ${PROJECT_NAME} POST_BUILD
+#     COMMAND ${CMAKE_COMMAND} -E copy
+#         ${CMAKE_CURRENT_BINARY_DIR}/${CAMKE_NAME}
+#         ${CMAKE_CURRENT_BINARY_DIR}/res)
+
+set_target_properties(vizshared PROPERTIES OUTPUT_NAME "viz")
+set_target_properties(vizshared PROPERTIES SUFFIX ".pyd")
