@@ -7,7 +7,13 @@
 #include <string>
 #include <thread>
 
-void read_images(cv::VideoCapture &cap, xread::ImageBuffer &image_buffer,
+#include <boost/python.hpp>
+
+void init() { Py_Initialize(); }
+
+bool read_finished = false;
+
+void read_images(cv::VideoCapture &cap, xread::ImageBuffer& image_buffer,
                  const size_t frame_count)
 {
     cv::Mat frame;
@@ -21,6 +27,7 @@ void read_images(cv::VideoCapture &cap, xread::ImageBuffer &image_buffer,
         }
         image_buffer.push(frame);
     }
+    read_finished = true;
 }
 
 void track(std::string write_path, const size_t start_index, size_t frame_count,
@@ -54,8 +61,7 @@ void track(std::string write_path, const size_t start_index, size_t frame_count,
         return;
     }
 
-    std::thread t{read_images, std::ref(cap), std::ref(image_buffer),
-                  frame_count};
+    std::thread t{read_images, std::ref(cap), std::ref(image_buffer), frame_count};
     cv::Mat frame;
 
     for (int i = 0; i < frame_count; ++i)
@@ -92,46 +98,68 @@ void track(std::string write_path, const size_t start_index, size_t frame_count,
     t.join();
 }
 
-void read_buffer(const std::string &video_url, xread::ImageBuffer& image_buffer, size_t backbuffer)
+void read_buffer(const std::string video_url, std::vector<cv::Mat> *track_buffer)
 {
-	cv::VideoCapture cap = cv::VideoCapture(video_url);
 
-	if (!cap.isOpened())
-	{
-		std::cout << "Error opening video stream or file\n";
-		return;
-	}
+	xread::ImageBuffer image_buffer;
+    cv::VideoCapture cap = cv::VideoCapture(video_url);
 
-	dlib::frontal_face_detector detector = dlib::get_frontal_face_detector();
+    if (!cap.isOpened())
+    {
+        std::cout << "Error opening video stream or file\n";
+        return;
+    }
 
-	dlib::array2d<dlib::bgr_pixel> img;
-	cv::Mat face;
-	size_t frame_count = cap.get(cv::CAP_PROP_FPS);
-	std::thread t{ read_images, std::ref(cap), std::ref(image_buffer), frame_count };
-	cv::Mat frame;
+    dlib::frontal_face_detector detector = dlib::get_frontal_face_detector();
 
-	for (int i = 0; i < frame_count; ++i)
-	{
+    dlib::array2d<dlib::bgr_pixel> img;
+    cv::Mat face;
+		
+    size_t frame_count = cap.get(cv::CAP_PROP_FRAME_COUNT);
+    std::thread t{read_images, std::ref(cap), std::ref(image_buffer), frame_count};
+    cv::Mat frame;
 
-		frame = image_buffer.pop();
-		dlib::assign_image(img, dlib::cv_image<dlib::bgr_pixel>(frame));
+	std::cout << "Reading video with " << frame_count << " frames\n";
 
-		auto rects = detector(img);
+    for (int i = 0; i < frame_count; ++i)
+    {
+        std::cout << " --- Tracking image " << i << "\r";
 
-		for (auto &rect : rects)
-		{
-
-			cv::Rect face_rect{ cv::Point{rect.left(), rect.top()},
-							   cv::Point{rect.right(), rect.bottom()} };
-
-			if (face_rect.x + face_rect.width >= frame.cols || face_rect.x < 0 ||
-				frame.rows < face_rect.y + face_rect.height || face_rect.y < 0)
-			{
-				continue;
-			}
-
-			face = cv::Mat(frame, face_rect);
-			cv::resize(face, face, { 200, 200 });
+		if (read_finished) {
+          if (image_buffer.getSize() == 0)
+            break;
 		}
-	}
+
+        frame = image_buffer.pop();
+        dlib::assign_image(img, dlib::cv_image<dlib::bgr_pixel>(frame));
+
+        auto rects = detector(img);
+
+        for (auto &rect : rects)
+        {
+
+            cv::Rect face_rect{cv::Point{rect.left(), rect.top()},
+                               cv::Point{rect.right(), rect.bottom()}};
+
+            if (face_rect.x + face_rect.width >= frame.cols || face_rect.x < 0 ||
+                frame.rows < face_rect.y + face_rect.height || face_rect.y < 0)
+            {
+                continue;
+            }
+
+            face = cv::Mat(frame, face_rect);
+            cv::resize(face, face, {200, 200});
+            track_buffer->push_back(face);
+        }
+    }
+    std::cout << "\n ... finished" << std::endl;
+}
+
+std::vector<cv::Mat> *py_read_buffer(const std::string& video_url) {
+	
+  Py_Initialize();
+
+  std::vector<cv::Mat> *buffer = new std::vector<cv::Mat>();
+  read_buffer(video_url, buffer);
+  return buffer;
 }

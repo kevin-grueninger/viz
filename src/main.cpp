@@ -15,11 +15,11 @@
 
 //
 //
-//
+// 
  R"t(vid.mp4)t"
 
-xread::ImageBuffer image_buffer(32000);
-xread::ImageBuffer track_buffer(4000);
+xread::ImageBuffer image_buffer;
+xread::ImageBuffer track_buffer;
 
 auto fmt = "F:/CodeRepo/Bachelor/viz/faces/face_%d%d.jpg";
 
@@ -48,22 +48,22 @@ void track_faces(xread::ImageBuffer &buff) {
     dlib::assign_image(img, dlib::cv_image<dlib::bgr_pixel>(frame));
     auto rects = detector(img);
 
-	if (rects.size() == 0)
+    if (rects.size() == 0)
       continue;
 
-	auto rect = rects[0];
+    auto rect = rects[0];
 
     cv::Rect face_rect{cv::Point{rect.left(), rect.top()},
                        cv::Point{rect.right(), rect.bottom()}};
     std::cout << face_rect.x << " " << face_rect.y << " " << face_rect.width
               << " " << face_rect.height << std::endl;
-	
+
     if (face_rect.x + face_rect.width >= frame.cols || face_rect.x < 0 ||
         frame.rows < face_rect.y + face_rect.height || face_rect.y < 0) {
       continue;
     }
 
-	face = cv::Mat(frame, face_rect);
+    face = cv::Mat(frame, face_rect);
     cv::resize(face, face, {200, 200});
     track_buffer.push(face);
   }

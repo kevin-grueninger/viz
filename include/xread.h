@@ -23,10 +23,11 @@ private:
   typedef std::deque<cv::Mat> Buffer;
   Buffer buffer;
 
+  size_t backbuffer = 100;
   std::condition_variable cv;
 
 public:
-  ImageBuffer(size_t backbuffer = 100);
+  ImageBuffer();
 
 public:
   //std::shared_ptr<std::thread> setProvider(std::function<cv::Mat(void)>);

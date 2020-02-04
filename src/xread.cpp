@@ -8,7 +8,7 @@
 namespace xread
 {
 
-ImageBuffer::ImageBuffer(size_t backbuffer) : m_backbuffer(backbuffer){
+ImageBuffer::ImageBuffer() {
 
 }
 
@@ -35,7 +35,8 @@ void ImageBuffer::push(const cv::Mat &a)
 
   if (cnt > m_backbuffer) {
     std::unique_lock<std::mutex> wc(write_mutex);
-    cv.wait(wc, [&] { return cnt < 10; });
+    
+    cv.wait_for(wc, std::chrono::milliseconds(10), [&] { return cnt < 10; });
   }
 
   std::unique_lock<std::mutex> wg(x_mutex);
