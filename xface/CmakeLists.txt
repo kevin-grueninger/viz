@@ -1,0 +1,41 @@
+project(xface)
+cmake_minimum_required( VERSION 3.10 )
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
+
+
+set(SRC
+    ${CMAKE_SOURCE_DIR}/xface/xface_python.hpp
+    ${CMAKE_SOURCE_DIR}/xface/xface.cpp
+    # xface_python.hpp
+    ../src/xread.cpp
+)
+
+set(HEADER
+    ../include/xread.h
+    ${CMAKE_SOURCE_DIR}/xface/xface.h
+)
+
+include_directories({${CMAKE_SOURCE_DIR}/xface)
+
+find_package(Python3 EXACT REQUIRED)
+find_package(Boost REQUIRED COMPONENTS python)
+
+add_library(xface SHARED ${SRC} ${HDR})
+
+target_include_directories(xface SYSTEM PRIVATE ${Boost_INCLUDE_DIR})
+target_include_directories(xface SYSTEM PRIVATE ${PYTHON_INCLUDE_DIR})
+target_link_libraries(xface PUBLIC OpenCV dlib::dlib ${PYTHON_LIBRARY} ${Boost_LIBRARIES})
+target_link_libraries(xface PRIVATE "F:/CodeRepo/boost_1_70_0/bin.v2/libs/python/build/msvc-14.2/release/address-model-64/link-static/python-3.6/threading-multi/libboost_python36-vc142-mt-x64-1_70.lib")
+
+
+# add_custom_target(CopyAndRename
+#     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_BINARY_DIR}/xface.dll ${CMAKE_BINARY_DIR}/xface.pyd
+# )
+
+#ENABLE COROUTINES
+
+set_target_properties(xface PROPERTIES SUFFIX ".pyd")
+
+

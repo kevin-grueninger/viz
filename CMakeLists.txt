@@ -51,7 +51,7 @@ include_directories(SYSTEM ${PROJECT_SOURCE_DIR}/extern/dlib/include)
 
 #set(OpenCV_DIR ${PROJECT_SOURCE_DIR}/extern/opencv/build CACHE PATH "OpenCV directory")
 set(OpenCV_DIR C:/Users/thoraxe/Projekttest/OpenCV/install CACHE PATH "OpenCV directory")
-find_package(OpenCV REQUIRED) #PATHS ${PROJECT_SOURCE_DIR}/extern/opencv/build)
+find_package(OpenCV REQUIRED PATHS ${PROJECT_SOURCE_DIR}/extern/opencv ${PROJECT_SOURCE_DIR}/../opencv_install)
 add_library (OpenCV INTERFACE)
 target_link_libraries(OpenCV INTERFACE ${OpenCV_LIBS})
 target_include_directories(OpenCV INTERFACE ${OpenCV_INCLUDE_DIRS})
@@ -88,3 +88,6 @@ set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /MDd")
 
 set_target_properties(vizshared PROPERTIES OUTPUT_NAME "viz")
 set_target_properties(vizshared PROPERTIES SUFFIX ".pyd")
+
+
+add_subdirectory(xface)

@@ -2,7 +2,7 @@
 #include <array>
 #include <atomic>
 #include <condition_variable>
-#include <deque>
+#include <queue>
 #include <mutex>
 #include <opencv2/opencv.hpp>
 
@@ -20,7 +20,7 @@ private:
   std::atomic<unsigned> cnt = 0;
   size_t m_backbuffer;
 
-  typedef std::deque<cv::Mat> Buffer;
+  typedef std::queue<cv::Mat> Buffer;
   Buffer buffer;
 
   size_t backbuffer = 100;
@@ -32,9 +32,16 @@ public:
 public:
   //std::shared_ptr<std::thread> setProvider(std::function<cv::Mat(void)>);
 
-  cv::Mat pop();
+  cv::Mat& pop();
   void push(const cv::Mat& a);
-  unsigned getSize();
+  size_t getSize();
+  size_t buffer_size(){return backbuffer;}
+
+  cv::Mat& peek();
+  bool read_ready();
+
+  void operator <<(const cv::Mat& a) {push(a);}
+  cv::Mat& operator >> (cv::Mat& other) { return other = pop();}
 };
 
 } // namespace xread
