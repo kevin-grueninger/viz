@@ -55,8 +55,7 @@ BOOST_PYTHON_MODULE(viz) {
   class_<tracker_utils::Tracker>("Tracker")
       .def("start", &tracker_utils::Tracker::start)
       .def("stop", &tracker_utils::Tracker::stop)
-      .add_property("image_convert_done",
-                    &tracker_utils::Tracker::image_convert_done)
+      .add_property("image_convert_done", &tracker_utils::Tracker::image_convert_done)
       ;
   def("test", &test);
 }

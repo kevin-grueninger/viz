@@ -32,7 +32,7 @@ public:
 public:
   //std::shared_ptr<std::thread> setProvider(std::function<cv::Mat(void)>);
 
-  cv::Mat& pop();
+  cv::Mat pop();
   void push(const cv::Mat& a);
   size_t getSize();
   size_t buffer_size(){return backbuffer;}

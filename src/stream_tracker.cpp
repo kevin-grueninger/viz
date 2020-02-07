@@ -1,3 +1,4 @@
+#include <memory>
 #include <vector>
 #include <stdint.h>
 
@@ -47,8 +48,8 @@ Image track_stream(Image &video_stream_rgb)
 
 	auto rects = facetracker.getFaceDetector()(img);
 
-	if (rects.size() == 0)
-		return {0, 0, nullptr};
+    if (rects.size() == 0)
+		return Image(0, 0, std::make_unique<std::vector<uint8_t>>(nullptr));
 
 	dlib::rectangle rect = rects[0];
 	cv::Rect face_rect{cv::Point{rect.left(), rect.top()}, cv::Point{rect.right(), rect.bottom()}};

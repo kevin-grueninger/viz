@@ -7,10 +7,11 @@ namespace stream_tracker
 {
 
 
-class Image {
-public:
-	unsigned width, height;
-    std::unique_ptr<std::vector<uint8_t>> data;
+struct Image {
+
+    unsigned width, height;
+    std::vector<uint8_t>* data;
+
 };
 
 

@@ -17,18 +17,14 @@ set(HEADER
     ${CMAKE_SOURCE_DIR}/xface/xface.h
 )
 
-include_directories({${CMAKE_SOURCE_DIR}/xface)
 
-find_package(Python3 EXACT REQUIRED)
-find_package(Boost REQUIRED COMPONENTS python)
+include_directories({${CMAKE_SOURCE_DIR}/xface)
 
 add_library(xface SHARED ${SRC} ${HDR})
 
-target_include_directories(xface SYSTEM PRIVATE ${Boost_INCLUDE_DIR})
-target_include_directories(xface SYSTEM PRIVATE ${PYTHON_INCLUDE_DIR})
-target_link_libraries(xface PUBLIC OpenCV dlib::dlib ${PYTHON_LIBRARY} ${Boost_LIBRARIES})
-target_link_libraries(xface PRIVATE "F:/CodeRepo/boost_1_70_0/bin.v2/libs/python/build/msvc-14.2/release/address-model-64/link-static/python-3.6/threading-multi/libboost_python36-vc142-mt-x64-1_70.lib")
-
+target_include_directories(xface SYSTEM PRIVATE ${Boost_INCLUDE_DIR} ${Python3_INCLUDE_DIRS})
+# target_link_libraries(xface PUBLIC OpenCV dlib::dlib Python3::Python Boost)
+target_link_libraries(xface PUBLIC OpenCV dlib::dlib ${Python3_LIBRARIES} Boost)
 
 # add_custom_target(CopyAndRename
 #     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_BINARY_DIR}/xface.dll ${CMAKE_BINARY_DIR}/xface.pyd

@@ -12,7 +12,7 @@ ImageBuffer::ImageBuffer() {
 
 }
 
-cv::Mat& ImageBuffer::pop()
+cv::Mat ImageBuffer::pop()
 {
   //std::cout << "reading..." << std::endl;
   if (cnt == 0)
@@ -21,7 +21,7 @@ cv::Mat& ImageBuffer::pop()
     cv.wait(rc);
   }
   std::unique_lock<std::mutex> rg(x_mutex);
-  cv::Mat& ret = buffer.front();
+  cv::Mat ret = buffer.front();
   buffer.pop();
   --cnt;
   cv.notify_one();

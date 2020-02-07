@@ -35,14 +35,20 @@ set(SHARED_SRC
 	src/vizshared.cpp
 	src/py_tracker/py_tracker.cpp
 )
+list (APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Modules")
+include (cmake/FindHelpers.cmake)
 
-set(BOOST_ROOT "F:\\CodeRepo\\boost_1_70_0" CACHE PATH "BOOST_PATH")
+set(BOOST_ROOT "C:/Users/thoraxe/Projekttest/boost_1_72_0" )#CACHE PATH "BOOST_ROOT")
+set(BOOSTROOT "C:/Users/thoraxe/Projekttest/boost_1_72_0" )#CACHE PATH "BOOST_ROOT")
+set(BOOST_DIR "C:/Users/thoraxe/Projekttest/boost_1_72_0" )#CACHE PATH "BOOST_ROOT")
 # set(PYTHON_PATH "F:\\Programme\\Python3.61" CACHE PATH "PYTHON_PATH")
 # set(PYTHON_INCLUDE "F:\\Programme\\Python3.61\\include" CACHE PATH "PYTHON_INCLUDE")
 # set(PYTHON_LIB "F:\\Programme\\Python3.61\\libs" CACHE PATH "PYTHON_LIB")
-set(Python3_ROOT_DIR "F:\\Programme\\Python3.61")
-find_package(Python3 3.6.7 EXACT REQUIRED)
-find_package(Boost REQUIRED)
+# set(Python3_ROOT_DIR "F:\\Programme\\Python3.61")
+find_package(Python3 3.6 REQUIRED COMPONENTS Development)
+
+set(Boost_USE_STATIC_LIBS  On)
+add_package(Boost REQUIRED COMPONENTS python36 COMPONENTS python numpy PATHS "C:/Users/thoraxe/Projekttest/boost_1_72_0/stage/lib/cmake")
 
 
 include_directories( ${PROJECT_SOURCE_DIR}/include)
@@ -51,13 +57,13 @@ include_directories(SYSTEM ${PROJECT_SOURCE_DIR}/extern/dlib/include)
 
 #set(OpenCV_DIR ${PROJECT_SOURCE_DIR}/extern/opencv/build CACHE PATH "OpenCV directory")
 set(OpenCV_DIR C:/Users/thoraxe/Projekttest/OpenCV/install CACHE PATH "OpenCV directory")
-find_package(OpenCV REQUIRED PATHS ${PROJECT_SOURCE_DIR}/extern/opencv ${PROJECT_SOURCE_DIR}/../opencv_install)
-add_library (OpenCV INTERFACE)
-target_link_libraries(OpenCV INTERFACE ${OpenCV_LIBS})
-target_include_directories(OpenCV INTERFACE ${OpenCV_INCLUDE_DIRS})
-link_directories(${OpenCV_LIBS_DIRS})
+add_package(OpenCV REQUIRED PATHS ${PROJECT_SOURCE_DIR}/extern/opencv ${PROJECT_SOURCE_DIR}/../opencv_install)
+# add_library (OpenCV INTERFACE)
+# target_link_libraries(OpenCV INTERFACE ${OpenCV_LIBS})
+# target_include_directories(OpenCV INTERFACE ${OpenCV_INCLUDE_DIRS})
+# link_directories(${OpenCV_LIBS_DIRS})
 
-find_package(dlib REQUIRED PATHS ${PROJECT_SOURCE_DIR}/extern/dlib/lib/cmake)
+add_package(dlib REQUIRED)
 
 # include_directories(${OpenCV_INCLUDE_DIRS})
 
