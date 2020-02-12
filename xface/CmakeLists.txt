@@ -5,26 +5,74 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 
 
-set(SRC
-    ${CMAKE_SOURCE_DIR}/xface/xface_python.hpp
-    ${CMAKE_SOURCE_DIR}/xface/xface.cpp
-    # xface_python.hpp
-    ../src/xread.cpp
+file(GLOB_RECURSE  SRC ${CMAKE_CURRENT_SOURCE_DIR}/**/*.cpp
+              ${CMAKE_CURRENT_SOURCE_DIR}/**/*.hpp
+              ${CMAKE_CURRENT_SOURCE_DIR}/**/**/*.cpp
+              ${CMAKE_CURRENT_SOURCE_DIR}/**/**/*.hpp
+              ${CMAKE_SOURCE_DIR}/src/py_tracker/*.cpp
+              ${CMAKE_SOURCE_DIR}/src/py_tracker/*.hpp
+)
+file(GLOB_RECURSE  HDR ${CMAKE_CURRENT_SOURCE_DIR}/include/*.h
+                       ${CMAKE_SOURCE_DIR}/include/py_tracker/*.h
 )
 
-set(HEADER
-    ../include/xread.h
-    ${CMAKE_SOURCE_DIR}/xface/xface.h
+#create vs filter
+file(GLOB_RECURSE ALIGN_FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/align/*.cpp
+                              ${CMAKE_CURRENT_SOURCE_DIR}/src/align/*.hpp
+                              ${CMAKE_CURRENT_SOURCE_DIR}/include/align/*.h
+)
+file(GLOB_RECURSE PYBOOST_FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/pyboostconverter/*.cpp
+                                ${CMAKE_CURRENT_SOURCE_DIR}/src/pyboostconverter/*.hpp
 )
 
+source_group("align" FILES ${ALIGN_FILES})
+source_group("pyboostconverter" FILES ${PYBOOST_FILES})
 
-include_directories({${CMAKE_SOURCE_DIR}/xface)
+
+file(GLOB_RECURSE XREAD ${CMAKE_CURRENT_SOURCE_DIR}/include/xread.h
+                        ${CMAKE_CURRENT_SOURCE_DIR}/include/py_tracker/*.h
+                        ${CMAKE_SOURCE_DIR}/src/xread.cpp
+                        ${CMAKE_SOURCE_DIR}/src/py_tracker/*.cpp
+                        ${CMAKE_SOURCE_DIR}/src/py_tracker/*.hpp
+                        )
+
+source_group("xread" FILES ${XREAD})
+
+
+# set(SRC
+#     ${CMAKE_SOURCE_DIR}/xface/xface_python.hpp
+#     ${CMAKE_SOURCE_DIR}/xface/xface.cpp
+#     # xface_python.hpp
+#     ../src/xread.cpp
+# )
+
+# set(HEADER
+#     ../include/xread.h
+#     ${CMAKE_SOURCE_DIR}/xface/xface.h
+# )
+
+set(PYTHON_DESIRED_VERSION 3.6)
+
+
 
 add_library(xface SHARED ${SRC} ${HDR})
+add_dependencies(xface Boost dlib::dlib)
 
-target_include_directories(xface SYSTEM PRIVATE ${Boost_INCLUDE_DIR} ${Python3_INCLUDE_DIRS})
+
+include_directories("${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_SOURCE_DIR}/include")
+
+
+####### Set pyboostconverter library
+set(pybcvt_LIBRARY "F:/CodeRepo/Bachelor/pyboostcvconverter/lib/pbcvt_py3.lib" CACHE PATH pybcvt_LIBRARY)
+set(pybcvt_INCLUDE_DIR "F:/CodeRepo/Bachelor/pyboostcvconverter/include" CACHE PATH pybcvt_INCLUDE_DIR)
+#######
+
+###### Numpy Failsafe - as this doesn't get set
+set(Python_NumPy_INCLUDE_DIRS "F:/Programme/Python3.61/Lib/site-packages/numpy/core/include")
+
+target_include_directories(xface SYSTEM PRIVATE ${Boost_INCLUDE_DIR} ${Python3_INCLUDE_DIRS} ${Python_NumPy_INCLUDE_DIRS} ${pybcvt_INCLUDE_DIR})
 # target_link_libraries(xface PUBLIC OpenCV dlib::dlib Python3::Python Boost)
-target_link_libraries(xface PUBLIC OpenCV dlib::dlib ${Python3_LIBRARIES} Boost)
+target_link_libraries(xface PUBLIC OpenCV dlib::dlib Boost ${PYTHON_INCLUDE_DIRS} ${Python3_LIBRARIES} ${pybcvt_LIBRARY})
 
 # add_custom_target(CopyAndRename
 #     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_BINARY_DIR}/xface.dll ${CMAKE_BINARY_DIR}/xface.pyd
@@ -33,5 +81,4 @@ target_link_libraries(xface PUBLIC OpenCV dlib::dlib ${Python3_LIBRARIES} Boost)
 #ENABLE COROUTINES
 
 set_target_properties(xface PROPERTIES SUFFIX ".pyd")
-
 
