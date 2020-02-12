@@ -1,8 +1,17 @@
 #include "xface.h"
 #include <array>
 
+#include <opencv2/opencv.hpp>
 #include <numpy/ndarrayobject.h>
 #include <pyboostcvconverter/pyboostcvconverter.hpp>
+
+
+
+
+
+
+
+
 
 namespace xface
 {
@@ -24,12 +33,25 @@ void AlignXface::open(const std::string path)
 }
 
 // read a single frame from the image buffer
-cv::Mat AlignXface::read()
+np::ndarray AlignXface::read()
 {
    std::cout << " --- buffered frames: " << imageBuffer->getSize() << "\n";
-   return imageBuffer->pop();
-   // return cv::Mat{};
+   auto mat = imageBuffer->pop();
+
+   py::tuple shape = py::make_tuple(mat.rows, mat.cols, 3);
+   py::tuple stride = py::make_tuple(mat.cols * 3, 3, 1);
+
+   return np::from_data(
+      mat.data,
+      np::dtype::get_builtin<unsigned char>(),
+      shape,
+      stride,
+      py::object()
+   );
 }
+
+   // return cv::Mat{};
+
 
 void AlignXface::run()
 {
@@ -50,7 +72,7 @@ void AlignXface::run()
          cap_meta.current_frame++;
       } while (status /*&& cap_meta.current_frame++ <= cap_meta.frame_total*/);
    };
-   read_thread = std::thread(r_lambda);
+   read_thread = std::make_shared<std::thread>(r_lambda);
 
    // bool status;
    // cv::Mat img;
@@ -70,91 +92,89 @@ void AlignXface::run()
    //} while (status /*&& cap_meta.current_frame++ <= cap_meta.frame_total*/);
 }
 
-}; // namespace xface
-#include <boost/python.hpp>
-#include <boost/python/numpy.hpp>
-namespace py = boost::python;
-namespace np = boost::python::numpy;
 
-// define the python interface
-namespace xface
+
+
+
+
+
+
+
+
+AlignXface* open(const std::string &str)
 {
+   auto alignXface = new AlignXface();
 
-py::object test()
-{
-   // return py::make_tuple(1,2,3,4);
-
-   auto a = np::empty(py::make_tuple(3, 3), np::dtype::get_builtin<int>());
-   return a;
-}
-
-xface::AlignXface *alignXface;
-
-void open(const std::string &str)
-{
-   //np::initialize();
-   alignXface = new AlignXface();
+   std::cout << " --- opening \"" << str << "\"" << std::endl;
    alignXface->open(str);
+
+   std::cout << " --- starting alignXface" << std::endl;
+   alignXface->run();
+
+   return alignXface;
 }
 
 void start()
 {
    std::cout << " --- start entry\n";
-   alignXface->run();
+   //alignXface->run();
    std::cout << " --- start exit\n";
 }
 
 int k = 0;
 
-// inline cv::Mat from_cv(cv::Mat &mat)
-//{
-//   cv::Mat data(200,200, CV_32S );
-//   for (int i =0; i < 200*200 ; i+=1){
-//      data.data[i] = 0x00FF00FF;
-//   }
-//   k++;
-//      //  return np::from_data(mat.data,
-//      //                       np::dtype::get_builtin<unsigned char>(),
-//      //                       std::array<int, 3>{mat.rows, mat.cols, 3},
-//      //                       std::array<int, 3>{1, 1, 1},
-//      //                       py::object());
-//
-//      /*return np::from_data(data.data() ,
-//                           np::dtype::get_builtin<unsigned char>(),
-//                           std::array<int, 2>{mat.rows, mat.cols},
-//                           std::array<int, 2>{3,1},
-//                           py::object());*/
-//   return data;
-//}
-
-PyObject *read()
+ inline np::ndarray from_cv(const cv::Mat &mat)
 {
-   // std::cout << " --- read entry\n";
+   py::tuple shape  = py::make_tuple(mat.rows, mat.cols, 3);
+   py::tuple stride = py::make_tuple(mat.cols * 3, 3, 1);
 
-   cv::Mat mat = alignXface->read();
-   PyObject *a = pbcvt::fromMatToNDArray(mat);
-
-   // std::cout << " --- read exit\n";
-   return a; //.copy(); // copy the object. numpy owns the copy now.
+   return np::from_data (
+      mat.data,
+      np::dtype::get_builtin<unsigned char>(),
+      shape,
+      stride,
+      py::object()
+   );
 }
 
-uint64_t size() { return alignXface->size(); }
+//np::ndarray read()
+void read(cv::Mat &mat) {
+   //std::cout << " --- read entry\n";
+   //return from_cv(mat);
+}
 
-uint64_t buffer_size() { return alignXface->buffer_size(); }
+//uint64_t size() { return alignXface->size(); }
+uint64_t size() { return 0; }
+
+//uint64_t buffer_size() { return alignXface->buffer_size(); }
+uint64_t buffer_size() { return 0; }
 
 xface::CaptureMeta const &get_cap_meta(void)
 {
-   return alignXface->get_cap_meta();
+   //return alignXface->get_cap_meta();
+   return {};
 }
 
 void init()
 {
    Py_Initialize();
-   //np::initialize();
+   np::initialize();
    [&]() { import_array();return NUMPY_IMPORT_ARRAY_RETVAL; }();
 }
 
 } // namespace xface
+
+
+
+
+
+
+
+
+
+
+
+
 
 //#if (PY_VERSION_HEX >= 0x03000000)
 //
@@ -169,25 +189,32 @@ void init()
 //
 //}
 
+
+
+
+
+
+
+
+
+
 BOOST_PYTHON_MODULE(xface)
 {
 
    xface::init();
    //init_ar();
    // initialize converters
-   py::to_python_converter<cv::Mat, pbcvt::matToNDArrayBoostConverter>();
-   pbcvt::matFromNDArrayBoostConverter();
+   //py::to_python_converter<cv::Mat, xface::matToNDArray>();
+   //pbcvt::matFromNDArrayBoostConverter();
 
    //py::def("init", &xface::init);
 
    py::def("start", &xface::start);
-   py::def("open", &xface::open);
+   py::def("open", &xface::open, py::return_internal_reference<>());
    py::def("read", &xface::read /*, py::return_internal_reference<>()*/);
    py::def("size", &xface::size);
    py::def("buffer_size", &xface::size);
-   py::def("test", &xface::test);
-
-   py::class_<cv::Mat>(Mat)
+   //py::def("test", &xface::test);
 
    py::class_<xface::CaptureMeta>("CaptureMeta", py::no_init)
        .def_readonly("fps", &xface::CaptureMeta::fps)
@@ -201,6 +228,10 @@ BOOST_PYTHON_MODULE(xface)
 
    py::def("get_cap_meta", &xface::get_cap_meta,
            py::return_internal_reference<>());
+
+   py::class_<xface::AlignXface>("AlignXface", py::no_init)
+      .def("read", &xface::AlignXface::read)
+   ;
 
    // py::class_<xface::AlignXface, boost::noncopyable>("AlignXface")
    //    .def(py::init<const std::string &, const std::vector<std::string> &>())

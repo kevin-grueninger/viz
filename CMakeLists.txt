@@ -53,8 +53,8 @@ include (cmake/FindHelpers.cmake)
 set (Python_USE_STATIC_LIBS On)
 find_package(Python3 3.6 EXACT MODULE REQUIRED COMPONENTS Interpreter Development NumPy )
 
-message(" --- VIZ NumPy FOUND: " ${Python_NumPy_FOUND})
-message(" --- VIZ NumPy: " ${Python_INCLUDE_DIRS} ${Python_NumPy_INCLUDE_DIRS})
+message(" --- VIZ NumPy FOUND: " ${Python3_NumPy_FOUND})
+message(" --- VIZ NumPy: " ${Python3_INCLUDE_DIRS} ${Python3_NumPy_INCLUDE_DIRS})
 
 ############
 
@@ -63,11 +63,12 @@ message(" --- VIZ NumPy: " ${Python_INCLUDE_DIRS} ${Python_NumPy_INCLUDE_DIRS})
 # set(BOOST_ROOT "F:/CodeRepo/boost_1_71_0_msvc142" "F:/CodeRepo/boost_1_71_0")
 # set(BOOST_LIBRARYDIR "C:/Boost/lib")
 # set(BOOST_INCLUDEDIR  "F:/CodeRepo/boost_1_70_0/boost")
-set(Boost_USE_STATIC_LIBS  On)
-set(Boost_USE_MULTITHREADED ON)  
+#set(Boost_USE_STATIC_LIBS  On)
+set(Boost_USE_MULTITHREADED ON)
+#set(BOOST_PYTHON_STATIC_LIB On)
 # set(Boost_USE_STATIC_RUNTIME On)
 #Boost.NumPy deprecated, included in Boost.Python
-add_package(Boost REQUIRED COMPONENTS python36 )
+add_package(Boost REQUIRED COMPONENTS python36 numpy36)
 
 include_directories( ${PROJECT_SOURCE_DIR}/include)
 include_directories(SYSTEM ${PROJECT_SOURCE_DIR}/3rdParty/OpenCV)

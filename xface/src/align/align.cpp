@@ -1,3 +1,5 @@
+
+#if 0
 #include "align/align.h"
 
 #include <numeric>
@@ -101,3 +103,4 @@ cv::Mat align(const cv::Mat &img)
 }
 
 } //namespace xface
+#endif

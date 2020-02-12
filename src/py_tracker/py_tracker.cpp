@@ -3,7 +3,7 @@
 #include <dlib/image_io.h>
 #include <dlib/image_processing/frontal_face_detector.h>
 #include <dlib/opencv/cv_image.h>
-#include <opencv/cv.hpp>
+#include <opencv2/opencv.hpp>
 
 #include <iostream>
 #include <stdexcept>

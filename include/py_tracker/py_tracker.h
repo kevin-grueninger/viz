@@ -4,7 +4,7 @@
 #include <filesystem>
 
 #include <dlib/image_processing/frontal_face_detector.h>
-#include <opencv/cv.hpp>
+#include <opencv2/opencv.hpp>
 
 namespace tracker_utils{
 

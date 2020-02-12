@@ -20,10 +20,15 @@ namespace fs = std::experimental::filesystem;
 // #include <boost/python.hpp>
 // namespace py = boost::python;
 
+#include <boost/python.hpp>
+#include <boost/python/numpy.hpp>
+namespace py = boost::python;
+namespace np = boost::python::numpy;
+
 #include "xread.h"
 
-#define BOOST_PYTHON_STATIC_LIB
-#define BOOST_NUMPY_STATIC_LIB
+//#define BOOST_PYTHON_STATIC_LIB
+//#define BOOST_NUMPY_STATIC_LIB
 //#include <boost/python.hpp>
 //#include "xface_python.hpp"
 
@@ -72,55 +77,49 @@ public:
 
 class AlignXface
 {
-   //helper objects
-public:
-   //constructors
-public:
+   
+public://helper objects
+   
+public://constructors
    //TODO Create python wrapper for Arguments object
    AlignXface();
    AlignXface(const std::string &video_path, const std::vector<std::string> &arg_strings);
-   AlignXface(const AlignXface&) = default;
+   AlignXface(const AlignXface &other) = default;
    ~AlignXface();
 
-   // private members
-private:
+   
+private:// private members
    //TODO: IMPLEMENT
    //utils::Arguments alignArguments;
-   xread::ImageBuffer *imageBuffer;
-   CaptureMeta cap_meta;
-   cv::VideoCapture video;
+   xread::ImageBuffer  *imageBuffer;
+   CaptureMeta          cap_meta;
+   cv::VideoCapture     video;
 
-   std::thread read_thread;
-   // public members
-public:
-   // private functions
-private:
-   // public functions
-public:
+   std::shared_ptr<std::thread> read_thread;
+   
+public:// public members
+   
+private:// private functions
+   
+public:// public functions
    //Open the video capture from either a video stream (device) or file
    //void open(const int dev_id);
    //TODO: void open(const fs::path& file_url){video = cv::VideoCapture(file_url);}
    void open(const std::string path);
 
    // read a single frame from the image buffer
-   cv::Mat read();
+   np::ndarray read();
 
    void run();
 
    uint64_t size() { return imageBuffer->getSize(); }
    uint64_t buffer_size() { return imageBuffer->buffer_size(); }
    const xface::CaptureMeta &get_cap_meta() { return cap_meta; }
-   // Operator overloads
-public:
-   operator bool()
-   {
-      return cap_meta.valid;
-   }
+   
+public:// Operator overloads
+   operator bool() { return cap_meta.valid; }
 
-   cv::Mat &operator>>(cv::Mat &other)
-   {
-      return other = imageBuffer->pop();
-   }
+   cv::Mat &operator>>(cv::Mat &other) { return other = imageBuffer->pop(); }
 };
 
 //#include "xface_python.hpp"

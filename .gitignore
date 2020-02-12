@@ -620,3 +620,5 @@ extern/**
 
 bin/
 bin/**
+
+3rdParty/**
