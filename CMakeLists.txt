@@ -38,38 +38,56 @@ set(SHARED_SRC
 list (APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Modules")
 include (cmake/FindHelpers.cmake)
 
-set(BOOST_ROOT "C:/Users/thoraxe/Projekttest/boost_1_72_0" )#CACHE PATH "BOOST_ROOT")
-set(BOOSTROOT "C:/Users/thoraxe/Projekttest/boost_1_72_0" )#CACHE PATH "BOOST_ROOT")
-set(BOOST_DIR "C:/Users/thoraxe/Projekttest/boost_1_72_0" )#CACHE PATH "BOOST_ROOT")
-# set(PYTHON_PATH "F:\\Programme\\Python3.61" CACHE PATH "PYTHON_PATH")
-# set(PYTHON_INCLUDE "F:\\Programme\\Python3.61\\include" CACHE PATH "PYTHON_INCLUDE")
-# set(PYTHON_LIB "F:\\Programme\\Python3.61\\libs" CACHE PATH "PYTHON_LIB")
-# set(Python3_ROOT_DIR "F:\\Programme\\Python3.61")
-find_package(Python3 3.6 REQUIRED COMPONENTS Development)
 
+######PYTHON
+
+# set(Python_FOUND "" CACHE BOOL "")
+# set(Python_COMPILER "" CACHE PATH "")
+# set(Python_INCLUDE_DIRS "" CACHE PATHS "")
+# set(Python_LIBRARIES "" CACHE STRINGS "")
+# set(PYTHON_LIBRARY_DIRS "" CACHE PATHS "")
+# set(Python_NumPy_FOUND "" CACHE BOOL "")
+# set(Python_NumPy_INCLUDE_DIRS "" CACHE PATHS "")
+
+
+set (Python_USE_STATIC_LIBS On)
+find_package(Python3 3.6 EXACT MODULE REQUIRED COMPONENTS Interpreter Development NumPy )
+
+message(" --- VIZ NumPy FOUND: " ${Python_NumPy_FOUND})
+message(" --- VIZ NumPy: " ${Python_INCLUDE_DIRS} ${Python_NumPy_INCLUDE_DIRS})
+
+############
+
+
+# list(APPEND CMAKE_PREFIX_PATH "F:/CodeRepo/boost_1_70_0")
+# set(BOOST_ROOT "F:/CodeRepo/boost_1_71_0_msvc142" "F:/CodeRepo/boost_1_71_0")
+# set(BOOST_LIBRARYDIR "C:/Boost/lib")
+# set(BOOST_INCLUDEDIR  "F:/CodeRepo/boost_1_70_0/boost")
 set(Boost_USE_STATIC_LIBS  On)
-add_package(Boost REQUIRED COMPONENTS python36 COMPONENTS python numpy PATHS "C:/Users/thoraxe/Projekttest/boost_1_72_0/stage/lib/cmake")
-
+set(Boost_USE_MULTITHREADED ON)  
+# set(Boost_USE_STATIC_RUNTIME On)
+#Boost.NumPy deprecated, included in Boost.Python
+add_package(Boost REQUIRED COMPONENTS python36 )
 
 include_directories( ${PROJECT_SOURCE_DIR}/include)
-include_directories(SYSTEM ${PROJECT_SOURCE_DIR}/extern/OpenCV)
-include_directories(SYSTEM ${PROJECT_SOURCE_DIR}/extern/dlib/include)
+include_directories(SYSTEM ${PROJECT_SOURCE_DIR}/3rdParty/OpenCV)
+include_directories(SYSTEM ${PROJECT_SOURCE_DIR}/3rdParty/dlib/include)
 
-#set(OpenCV_DIR ${PROJECT_SOURCE_DIR}/extern/opencv/build CACHE PATH "OpenCV directory")
+#set(OpenCV_DIR ${PROJECT_SOURCE_DIR}/3rdParty/opencv/build CACHE PATH "OpenCV directory")
 set(OpenCV_DIR C:/Users/thoraxe/Projekttest/OpenCV/install CACHE PATH "OpenCV directory")
-add_package(OpenCV REQUIRED PATHS ${PROJECT_SOURCE_DIR}/extern/opencv ${PROJECT_SOURCE_DIR}/../opencv_install)
+add_package(OpenCV REQUIRED PATHS ${PROJECT_SOURCE_DIR}/3rdParty/opencv ${PROJECT_SOURCE_DIR}/../opencv_install)
 # add_library (OpenCV INTERFACE)
 # target_link_libraries(OpenCV INTERFACE ${OpenCV_LIBS})
 # target_include_directories(OpenCV INTERFACE ${OpenCV_INCLUDE_DIRS})
 # link_directories(${OpenCV_LIBS_DIRS})
 
-add_package(dlib REQUIRED)
+add_package(dlib REQUIRED PATH "F:/CodeRepo/Bachelor/dlib_install")
 
 # include_directories(${OpenCV_INCLUDE_DIRS})
 
 # link_directories(${OpenCV_LIBS_DIRS})
-# link_libraries(${PROJECT_SOURCE_DIR}/extern/dlib/lib/dlib.lib)
-# link_directories(${PROJECT_SOURCE_DIR}/extern/opencv/x64/vc16/lib)
+# link_libraries(${PROJECT_SOURCE_DIR}/3rdParty/dlib/lib/dlib.lib)
+# link_directories(${PROJECT_SOURCE_DIR}/3rdParty/opencv/x64/vc16/lib)
 
 add_executable( ${PROJECT_NAME} ${SRC} ${HEADER})
 add_library(ssidlib SHARED ${SSI_SRC} ${SSI_HEADER})
