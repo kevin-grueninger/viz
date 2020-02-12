@@ -97,3 +97,5 @@ set_target_properties(xface PROPERTIES
 #ENABLE COROUTINES
 set_target_properties(xface PROPERTIES SUFFIX ".pyd")
 
+
+find_package(SimpleAlign PATHS "3rdParty")

@@ -1,3 +1,19 @@
 {
-    "C_Cpp.default.configurationProvider": "vector-of-bool.cmake-tools"
+    "files.associations": {
+        "vector": "cpp",
+        "xhash": "cpp",
+        "xstring": "cpp",
+        "__hash_table": "cpp",
+        "__split_buffer": "cpp",
+        "string": "cpp",
+        "unordered_map": "cpp",
+        "unordered_set": "cpp",
+        "array": "cpp",
+        "deque": "cpp",
+        "hash_map": "cpp",
+        "map": "cpp",
+        "bitset": "cpp",
+        "memory": "cpp",
+        "valarray": "cpp"
+    }
 }
