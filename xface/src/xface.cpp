@@ -3,9 +3,8 @@
 
 #include <opencv2/opencv.hpp>
 #include <numpy/ndarrayobject.h>
-#include <pyboostcvconverter/pyboostcvconverter.hpp>
 
-
+#include "align/align.h"
 
 
 
@@ -56,12 +55,12 @@ np::ndarray AlignXface::read()
 void AlignXface::run()
 {
    auto r_lambda = [&]() {
-      bool status;
+      bool status = true;
       cv::Mat img;
-      do
-      {
-         status = video.read(img);
 
+      while (status = video.read(img) )
+      {
+         img = align(img);
          // if (!status) {
          // std::cout << " --- run: couldn't read image " << cap_meta.current_frame
          // << "/" << cap_meta.frame_total<< "\n"; } else { std::cout << " --- run:
@@ -70,7 +69,7 @@ void AlignXface::run()
          //};
          imageBuffer->push(img);
          cap_meta.current_frame++;
-      } while (status /*&& cap_meta.current_frame++ <= cap_meta.frame_total*/);
+      }
    };
    read_thread = std::make_shared<std::thread>(r_lambda);
 
@@ -202,6 +201,11 @@ BOOST_PYTHON_MODULE(xface)
 {
 
    xface::init();
+
+   const char **argv = new const char*[1];
+   argv[0] = nullptr;
+
+   xface::set_args(0, argv);
    //init_ar();
    // initialize converters
    //py::to_python_converter<cv::Mat, xface::matToNDArray>();

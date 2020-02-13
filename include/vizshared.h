@@ -1,7 +1,7 @@
 #pragma once
 
 #include "xread.h"
-#include <opencv/cv.hpp>
+#include <opencv2/opencv.hpp>
 #include <string>
 
 #include "py_tracker/py_tracker.h"

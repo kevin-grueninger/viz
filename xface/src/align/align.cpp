@@ -1,5 +1,4 @@
 
-#if 0
 #include "align/align.h"
 
 #include <numeric>
@@ -9,10 +8,47 @@
 #include <dlib/opencv/cv_image.h>
 #include <opencv2/opencv.hpp>
 
+#include <LandmarkCoreIncludes.h>
+#include <ImageManipulationHelpers.h>
+
 namespace xface
 {
 
-std::array<long, 4> extract_bounding_box(std::vector<dlib::point> &parts)
+LandmarkDetector::FaceModelParameters clmParameters; //TODO
+LandmarkDetector::CLNF clmModel;
+
+utils::Arguments args;
+
+// Landmarks variables
+float rescale; //= args["rescale"].get<float>();
+
+// Align variables
+std::array<uint64_t, 2> outputSize = { 200, 200 };
+std::array<uint64_t, 4> offset = { 0, 0, 0, 0 }; // { left, right, bottom, top }
+
+double padding; //= args["padding"].get<double>();
+
+
+void set_args(int argc, const char *argv[]) {
+   args["rescale"] = utils::ArgFloat  ({"--rescale"}, "", 0.5);
+   args["padding"] = utils::ArgDouble ({"--padding"}, "", 0.);
+
+   const char **envp = new const char*[1];
+   envp[0] = nullptr;
+   args.checkArguments (argc, argv, envp);
+
+   rescale = args["rescale"].get<float>();
+   padding = args["padding"].get<double>();
+
+   clmModel = { clmParameters.model_location };
+
+}
+
+
+
+
+
+std::array<long, 4> extract_bounding_box(std::vector<dlib::point> &parts, cv::Mat_<double>& landmarks)
 {
 
    std::array<long, 4> bbox = {std::numeric_limits<long>::max(),
@@ -42,11 +78,15 @@ std::array<long, 4> extract_bounding_box(std::vector<dlib::point> &parts)
    return bbox;
 }
 
-cv::Mat exrtract_chips(cv::Mat &img, cv::Mat_<double> &landmarks)
+
+
+
+
+cv::Mat extract_chips(const cv::Mat &img, cv::Mat_<double> &landmarks)
 {
 
    std::vector<dlib::point> parts;
-   std::array<long, 4> bbox = extract_bounding_box(parts);
+   std::array<long, 4> bbox = extract_bounding_box(parts, landmarks);
 
    std::vector<dlib::full_object_detection> shapes;
    shapes.push_back(dlib::full_object_detection({bbox[0], bbox[1], bbox[2], bbox[3]}, parts));
@@ -73,21 +113,21 @@ cv::Mat exrtract_chips(cv::Mat &img, cv::Mat_<double> &landmarks)
    return align;
 }
 
+
+
+
+
 cv::Mat align(const cv::Mat &img)
 {
 
-   cv::Mat img_aligned, img_grayscale;
+   cv::Mat img_track = img;
+   cv::Mat img_grayscale;
    cv::Mat_<double> landmarks;
 
-   // Align variables
-   std::array<uint64_t, 2> outputSize = {200, 200};
-   std::array<uint64_t, 4> offset = {0, 0, 0, 0}; // { left, right, bottom, top }
-   double padding = args["padding"].get<double>();
-
    if (rescale != 1.0f)
-      cv::resize(img, img_aligned, {}, rescale, rescale);
+      cv::resize(img, img_track, {}, rescale, rescale);
 
-   bool landmark_status = LandmarkDetector::DetectLandmarksInVideo(img_aligned, clmModel, clmParameters, img_grayscale);
+   bool landmark_status = LandmarkDetector::DetectLandmarksInVideo(img_track, clmModel, clmParameters, img_grayscale);
 
    //get the face's landmarks
    if (landmark_status)
@@ -103,4 +143,3 @@ cv::Mat align(const cv::Mat &img)
 }
 
 } //namespace xface
-#endif

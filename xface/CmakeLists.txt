@@ -5,41 +5,26 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 
 
-file(GLOB_RECURSE  SRC ${CMAKE_CURRENT_SOURCE_DIR}/**/*.cpp
-              ${CMAKE_CURRENT_SOURCE_DIR}/**/*.hpp
-              ${CMAKE_CURRENT_SOURCE_DIR}/**/**/*.cpp
-              ${CMAKE_CURRENT_SOURCE_DIR}/**/**/*.hpp
-              ${CMAKE_SOURCE_DIR}/src/py_tracker/*.cpp
-              ${CMAKE_SOURCE_DIR}/src/py_tracker/*.hpp
-              ${CMAKE_SOURCE_DIR}/src/xread.cpp
-              ${CMAKE_CURRENT_SOURCE_DIR}/src/pyboostcvconverter/*.cpp
-              ${CMAKE_CURRENT_SOURCE_DIR}/src/pyboostcvconverter/*.hpp
-)
-
-file(GLOB_RECURSE  HDR ${CMAKE_CURRENT_SOURCE_DIR}/include/*.h
-                       ${CMAKE_SOURCE_DIR}/include/py_tracker/*.h
-                       ${CMAKE_SOURCE_DIR}/include/xread.h
+file(GLOB_RECURSE SRC
+    src/*.cpp
+    include/*.hpp
+    include/*.h
 )
 
 #create vs filter
-file(GLOB_RECURSE ALIGN_FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/align/*.cpp
-                              ${CMAKE_CURRENT_SOURCE_DIR}/src/align/*.hpp
-                              ${CMAKE_CURRENT_SOURCE_DIR}/include/align/*.h
-)
-file(GLOB_RECURSE PYBOOST_FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/pyboostcvconverter/*.cpp
-                                ${CMAKE_CURRENT_SOURCE_DIR}/src/pyboostcvconverter/*.hpp
+file(GLOB_RECURSE ALIGN_FILES
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/align/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/align/*.h
 )
 
 source_group("align" FILES ${ALIGN_FILES})
-source_group("pyboostcvconverter" FILES ${PYBOOST_FILES})
 
 
-file(GLOB_RECURSE XREAD ${CMAKE_CURRENT_SOURCE_DIR}/include/xread.h
-                        ${CMAKE_CURRENT_SOURCE_DIR}/include/py_tracker/*.h
-                        ${CMAKE_SOURCE_DIR}/src/xread.cpp
-                        ${CMAKE_SOURCE_DIR}/src/py_tracker/*.cpp
-                        ${CMAKE_SOURCE_DIR}/src/py_tracker/*.hpp
-                        )
+file(GLOB_RECURSE XREAD
+    ${CMAKE_SOURCE_DIR}/src/xread.cpp
+    ${CMAKE_SOURCE_DIR}/src/py_tracker/*.cpp
+    ${CMAKE_SOURCE_DIR}/src/py_tracker/*.hpp
+)
 
 source_group("xread" FILES ${XREAD})
 
@@ -62,7 +47,7 @@ set(PYTHON_DESIRED_VERSION 3.6)
 
 add_compile_definitions(BOOST_PYTHON_STATIC_LIB)
 
-add_library(xface SHARED ${SRC} ${HDR})
+add_library(xface SHARED ${SRC} ${XREAD} ${HDR})
 #add_dependencies(xface Boost dlib::dlib)
 target_link_options(xface PRIVATE /NODEFAULTLIB:"boost_numpy36-vc141-mt-x64-1_72.lib")
 target_link_options(xface PRIVATE /NODEFAULTLIB:"libboost_python36-vc141-mt-x64-1_72.lib")
@@ -82,7 +67,7 @@ include_directories("${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_SOURCE_DIR}/i
 target_include_directories(xface SYSTEM PRIVATE ${Boost_INCLUDE_DIR} ${Python3_INCLUDE_DIRS} ${Python3_NumPy_INCLUDE_DIRS})
 target_include_directories (xface PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # target_link_libraries(xface PUBLIC OpenCV dlib::dlib Python3::Python Boost)
-target_link_libraries(xface PUBLIC OpenCV dlib::dlib Boost ${Python3_LIBRARIES})
+
 set_target_properties(xface PROPERTIES
     VS_DEBUGGER_COMMAND "python.exe"
     VS_DEBUGGER_COMMAND_ARGUMENTS "-i run_xface.py Z:/Datasets/300VW/001/vid.avi"
@@ -98,4 +83,27 @@ set_target_properties(xface PROPERTIES
 set_target_properties(xface PROPERTIES SUFFIX ".pyd")
 
 
-find_package(SimpleAlign PATHS "3rdParty")
+######## Simple Align
+set (SIMPLEALIGN_DIR "C:/Users/thoraxe/Projekttest/SimpleAlign" CACHE PATH "SIMPLEALIGN_DIR")
+add_subdirectory(${SIMPLEALIGN_DIR} REQUIRED)
+# set (SIMPLEALIGN_LIBS_DIR "C:/Users/thoraxe/Projekttest/SimpleAlign/build/bin/Release")
+# include_directories(xface
+
+#     INTERFACE SYSTEM
+#     ${SIMPLEALIGN_DIR}/lib/local/LandmarkDetector/include/
+#     ${SIMPLEALIGN_DIR}/lib/local/Utilities/include/
+# )
+
+# add_dependencies(xface
+#     Openface
+
+# )
+
+target_link_libraries(xface PUBLIC
+    OpenCV
+    dlib::dlib
+    Boost
+    ${Python3_LIBRARIES}
+    OpenFace
+    Utils
+)

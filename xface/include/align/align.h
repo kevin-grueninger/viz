@@ -3,24 +3,35 @@
 #include <numeric>
 #include <vector>
 
+#include <LandmarkCoreIncludes.h>
+#include <ImageManipulationHelpers.h>
+
 #include <dlib/image_transforms/interpolation.h>
 #include <opencv2/opencv.hpp>
+
+#include <utils/Arguments.hpp>
+#include <utils/ConfigFile.hpp>
+#include <utils/SignalManager.hpp>
 
 namespace xface
 {
 
-LandmarkDetector::FaceModelParameters clmParameters; //TODO
-LandmarkDetector::CLNF clmModel;
+extern LandmarkDetector::FaceModelParameters clmParameters; //TODO
+extern LandmarkDetector::CLNF clmModel;
+
+extern utils::Arguments args;
 
 // Landmarks variables
-float rescale = args["rescale"].get<float>();
+extern float rescale;
 
 // Align variables
-std::array<uint64_t, 2> outputSize = {200, 200};
-std::array<uint64_t, 4> offset = {0, 0, 0, 0}; // { left, right, bottom, top }
+extern std::array<uint64_t, 2> outputSize;
+extern std::array<uint64_t, 4> offset; // { left, right, bottom, top }
 
-double padding = args["padding"].get<double>();
+extern double padding;
 
 cv::Mat align(const cv::Mat &img);
+
+void set_args(int argc, const char *argv[]);
 
 } // namespace xface
