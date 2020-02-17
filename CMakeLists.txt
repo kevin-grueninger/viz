@@ -93,9 +93,11 @@ add_package(dlib REQUIRED PATH "F:/CodeRepo/Bachelor/dlib_install")
 add_executable( ${PROJECT_NAME} ${SRC} ${HEADER})
 add_library(ssidlib SHARED ${SSI_SRC} ${SSI_HEADER})
 add_library(vizshared SHARED ${SHARED_SRC} ${SHARED_HEADER})
+add_subdirectory(xface)
+
 
 target_link_libraries(${PROJECT_NAME} PRIVATE OpenCV dlib::dlib)
-target_link_libraries(ssidlib PRIVATE OpenCV dlib::dlib)
+target_link_libraries(ssidlib PRIVATE OpenCV dlib::dlib xface)
 target_link_libraries(vizshared PRIVATE OpenCV dlib::dlib ${PYTHON_LIBRARY} ${Boost_LIBRARIES})
 
 target_include_directories(vizshared SYSTEM PRIVATE ${Boost_INCLUDE_DIR})
@@ -115,4 +117,3 @@ set_target_properties(vizshared PROPERTIES OUTPUT_NAME "viz")
 set_target_properties(vizshared PROPERTIES SUFFIX ".pyd")
 
 
-add_subdirectory(xface)

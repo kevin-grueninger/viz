@@ -9,6 +9,7 @@
 #include <dlib/image_processing/frontal_face_detector.h>
 
 #include "stream_tracker.h"
+#include "align/align.h"
 
 
 namespace stream_tracker
@@ -49,7 +50,7 @@ Image track_stream(Image &video_stream_rgb)
 	auto rects = facetracker.getFaceDetector()(img);
 
     if (rects.size() == 0)
-		return Image(0, 0, std::make_unique<std::vector<uint8_t>>(nullptr));
+       return Image{ 0, 0, nullptr };
 
 	dlib::rectangle rect = rects[0];
 	cv::Rect face_rect{cv::Point{rect.left(), rect.top()}, cv::Point{rect.right(), rect.bottom()}};
