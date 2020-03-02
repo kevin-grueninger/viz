@@ -89,11 +89,18 @@ cv::Mat extract_chips(const cv::Mat &img, cv::Mat_<double> &landmarks)
    std::array<long, 4> bbox = extract_bounding_box(parts, landmarks);
 
    std::vector<dlib::full_object_detection> shapes;
+   
    shapes.push_back(dlib::full_object_detection({bbox[0], bbox[1], bbox[2], bbox[3]}, parts));
 
    dlib::array<dlib::array2d<dlib::rgb_pixel>> faceChips;
+
+   //cv::imshow("", img);
+   //cv::waitKey(20);
+   
+   auto dimg = dlib::cv_image<dlib::bgr_pixel>(img);
+
    dlib::extract_image_chips(
-       dlib::cv_image<dlib::bgr_pixel>(img),
+       dimg,
        dlib::get_face_chip_details(shapes, outputSize[0], padding),
        faceChips);
 
@@ -136,7 +143,8 @@ cv::Mat align(const cv::Mat &img)
       if (rescale != 1.0f)
          landmarks /= rescale;
    }
-
+   if (landmarks.size().area() == 0)
+      return img;
    cv::Mat align = extract_chips(img, landmarks);
 
    return align;

@@ -1,12 +1,25 @@
 #include "xface.h"
 #include <array>
+#include <vector>
+#include <memory>
+#include <algorithm>
+#include <condition_variable>
+#include <mutex>
+
 
 #include <opencv2/opencv.hpp>
-#include <numpy/ndarrayobject.h>
-
 #include "align/align.h"
+#include "writer.h"
+
+#include <boost/python.hpp>
+
+namespace py = boost::python;
+namespace np = boost::python::numpy;
 
 
+
+typedef std::vector<cv::Mat> clip;
+typedef std::vector<std::shared_ptr<clip>> clip_vec;
 
 
 
@@ -15,11 +28,35 @@
 namespace xface
 {
 
-AlignXface::AlignXface() : imageBuffer(new xread::ImageBuffer) {}
-AlignXface::AlignXface(const std::string &video_path,
-                       const std::vector<std::string> &arg_strings)
-    : imageBuffer(new xread::ImageBuffer) {}
+
+
+np::ndarray from_cv(const cv::Mat &mat);
+
+
+
+
+
+AlignXface::AlignXface() :
+   imageBuffer(new xread::ImageBuffer),
+   mtx(std::make_shared<std::mutex>()),
+   indices(std::make_shared<std::vector<double>>(std::vector<double>{})),
+   clips( std::make_shared<clip_vec>() )
+{}
+
+
+AlignXface::AlignXface(const std::string &video_path, std::shared_ptr<std::vector<double>> indices) :
+      imageBuffer(new xread::ImageBuffer),
+      mtx(std::make_shared<std::mutex>()),
+      indices(indices),
+      clips(std::make_shared<clip_vec>())
+
+{
+   clips->reserve(indices->size());
+}
+
+
 AlignXface::~AlignXface() { delete imageBuffer; }
+
 
 // Open the video capture from either a video stream (device) or file
 // void AlignXface::open(const int dev_id){video = cv::VideoCapture(dev_id);}
@@ -49,46 +86,119 @@ np::ndarray AlignXface::read()
    );
 }
 
-   // return cv::Mat{};
+
+
+void AlignXface::cache_single_clip() {
+   bool status = true;
+   cv::Mat img;
+
+   while (status = video.read(img))
+   {
+      img = align(img);
+      // if (!status) {
+      // std::cout << " --- run: couldn't read image " << cap_meta.current_frame
+      // << "/" << cap_meta.frame_total<< "\n"; } else { std::cout << " --- run:
+      // read image " << cap_meta.current_frame << "/" << cap_meta.frame_total <<
+      // "\n";
+      //};
+      imageBuffer->push(img);
+      cap_meta.current_frame++;
+   }
+}
+
+
+
+
+void AlignXface::cache_clips() {
+
+      bool status = true;
+
+      mtx->try_lock();
+
+
+
+      cv::Mat img;
+
+      double fps = video.get(cv::CAP_PROP_FPS);
+      if (fps == 0.0) fps = 30;
+
+      for (double index : *indices) {
+         clips->push_back(std::make_shared<clip>());
+
+
+         auto& buffer = *(clips->back());
+
+         //video.set(cv::CAP_PROP_POS_MSEC, index);
+         video.set(cv::CAP_PROP_POS_FRAMES, index * fps);
+
+         double start = std::max(index - 2.0, 0.0);
+         double end = std::min(index + 4.0/*s*/, video.get(cv::CAP_PROP_FRAME_COUNT) / fps); // should be 6s = 6000ms
+
+         int steps = (end - start) * fps;     // should be 180@30fps
+
+         std::cout << " --- AlignXface::run(): index:" << index << " clip length:" << end - start << " number of frames: " << steps << std::endl;
+
+         for (int i = 0; i < steps; ++i) {
+            if (!video.read(img)) {
+               std::cout << " --- run: couldn't read image " << cap_meta.current_frame;
+               break;
+            }
+            img = align(img);
+            if (!status) {
+
+               //std::cout << " --- AlignXface::run(): couldn't read image " << cap_meta.current_frame << "/" << cap_meta.frame_total << "\n";
+
+            }
+            else {
+               //std::cout << " --- AlignXface::run(): read image " << cap_meta.current_frame << "/" << cap_meta.frame_total << "\n";
+            };
+            buffer.push_back(img);
+            //cv::imshow("align", img);
+            //cv::waitKey(5);
+            //imageBuffer->push(img);
+         }
+      }
+      mtx->unlock();
+
+}
+
 
 
 void AlignXface::run()
 {
-   auto r_lambda = [&]() {
-      bool status = true;
-      cv::Mat img;
 
-      while (status = video.read(img) )
-      {
-         img = align(img);
-         // if (!status) {
-         // std::cout << " --- run: couldn't read image " << cap_meta.current_frame
-         // << "/" << cap_meta.frame_total<< "\n"; } else { std::cout << " --- run:
-         // read image " << cap_meta.current_frame << "/" << cap_meta.frame_total <<
-         // "\n";
-         //};
-         imageBuffer->push(img);
-         cap_meta.current_frame++;
+   if (indices->size() > 0) {
+      std::cout << " --- AlignXface::run(): caching multiple clips" << std::endl;
+      read_thread = std::make_shared<std::thread>(std::thread(&AlignXface::cache_clips, this));
+   }
+   else {
+      std::cout << " --- AlignXface::run(): caching single clip" << std::endl;
+      read_thread = std::make_shared<std::thread>(std::thread(&AlignXface::cache_single_clip, this));
+   }
+
+
+
+}
+
+py::list AlignXface::get_clips()
+{
+   mtx->lock();
+
+   py::list list;
+
+   for (auto clip : *clips) {
+
+      py::list frames;
+      for (auto frame : *clip) {
+
+         frames.append(from_cv(frame));
+
       }
-   };
-   read_thread = std::make_shared<std::thread>(r_lambda);
+      list.append(frames);
 
-   // bool status;
-   // cv::Mat img;
-   // do {
-   //	status = video.read(img);
-
-   //	if (!status) {
-   //              std::cout << " --- run: couldn't read image " <<
-   //              cap_meta.current_frame << "/" << cap_meta.frame_total <<"\n";
-   //	} else {
-   //              std::cout << " --- run: read image " << cap_meta.current_frame
-   //              << "/" << cap_meta.frame_total << "\n";
-   //	}
-   //	;
-   //          imageBuffer->push(img);
-   //          cap_meta.current_frame++;
-   //} while (status /*&& cap_meta.current_frame++ <= cap_meta.frame_total*/);
+   }
+   mtx->unlock();
+   return list;
 }
 
 
@@ -104,14 +214,49 @@ AlignXface* open(const std::string &str)
 {
    auto alignXface = new AlignXface();
 
-   std::cout << " --- opening \"" << str << "\"" << std::endl;
+   std::cout << " --- AlignXface::open(): opening \"" << str << "\"" << std::endl;
    alignXface->open(str);
 
-   std::cout << " --- starting alignXface" << std::endl;
+   std::cout << " --- AlignXface::open(): starting alignXface" << std::endl;
    alignXface->run();
 
    return alignXface;
 }
+
+
+
+
+
+AlignXface* open_indices(const std::string &str, py::list& indices_list)
+{
+   std::shared_ptr<std::vector<double>> indices = std::make_shared<std::vector<double>>(std::vector<double>{});
+
+
+   for (int i = 0; i < py::len(indices_list); ++i) {
+
+      indices->push_back(py::extract<double>(indices_list[i]));
+
+   }
+
+   auto alignXface = new AlignXface(str, indices);
+
+
+
+   std::cout << " AlignXface::open_indices(): --- opening \"" << str << "\"" << " with " << indices->size() << " indices" << std::endl;
+   alignXface->open(str);
+
+   std::cout << " --- AlignXface::open_indices(): starting alignXface" << std::endl;
+   alignXface->run();
+
+   return alignXface;
+}
+
+
+
+
+
+
+
 
 void start()
 {
@@ -121,6 +266,9 @@ void start()
 }
 
 int k = 0;
+
+
+
 
  inline np::ndarray from_cv(const cv::Mat &mat)
 {
@@ -136,14 +284,16 @@ int k = 0;
    );
 }
 
+
+
+
+
 //np::ndarray read()
 void read(cv::Mat &mat) {
    //std::cout << " --- read entry\n";
    //return from_cv(mat);
 }
 
-//uint64_t size() { return alignXface->size(); }
-uint64_t size() { return 0; }
 
 //uint64_t buffer_size() { return alignXface->buffer_size(); }
 uint64_t buffer_size() { return 0; }
@@ -158,13 +308,12 @@ void init()
 {
    Py_Initialize();
    np::initialize();
-   [&]() { import_array();return NUMPY_IMPORT_ARRAY_RETVAL; }();
+   //[&]() { import_array();return NUMPY_IMPORT_ARRAY_RETVAL; }();
 }
 
+
+
 } // namespace xface
-
-
-
 
 
 
@@ -215,10 +364,8 @@ BOOST_PYTHON_MODULE(xface)
 
    py::def("start", &xface::start);
    py::def("open", &xface::open, py::return_internal_reference<>());
-   py::def("read", &xface::read /*, py::return_internal_reference<>()*/);
-   py::def("size", &xface::size);
-   py::def("buffer_size", &xface::size);
-   //py::def("test", &xface::test);
+   py::def("open_indices", &xface::open_indices, py::return_internal_reference<>());
+   py::def("open_write_indices", &xface::writer::open_write_indices);
 
    py::class_<xface::CaptureMeta>("CaptureMeta", py::no_init)
        .def_readonly("fps", &xface::CaptureMeta::fps)
@@ -230,11 +377,13 @@ BOOST_PYTHON_MODULE(xface)
        .def_readonly("valid", &xface::CaptureMeta::valid)
        .def_readonly("current_frame", &xface::CaptureMeta::current_frame);
 
+
    py::def("get_cap_meta", &xface::get_cap_meta,
            py::return_internal_reference<>());
 
    py::class_<xface::AlignXface>("AlignXface", py::no_init)
       .def("read", &xface::AlignXface::read)
+      .def("get_clips", &xface::AlignXface::get_clips)
    ;
 
    // py::class_<xface::AlignXface, boost::noncopyable>("AlignXface")

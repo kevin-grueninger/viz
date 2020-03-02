@@ -15,6 +15,8 @@ namespace fs = std::experimental::filesystem;
 
 #include <string>
 #include <thread>
+#include <mutex>
+#include <condition_variable>
 
 #include <opencv2/opencv.hpp>
 // #include <boost/python.hpp>
@@ -77,17 +79,17 @@ public:
 
 class AlignXface
 {
-   
+
 public://helper objects
-   
+
 public://constructors
    //TODO Create python wrapper for Arguments object
    AlignXface();
-   AlignXface(const std::string &video_path, const std::vector<std::string> &arg_strings);
+   AlignXface(const std::string &video_path, std::shared_ptr<std::vector<double>> indices);
    AlignXface(const AlignXface &other) = default;
    ~AlignXface();
 
-   
+
 private:// private members
    //TODO: IMPLEMENT
    //utils::Arguments alignArguments;
@@ -95,12 +97,23 @@ private:// private members
    CaptureMeta          cap_meta;
    cv::VideoCapture     video;
 
+   std::shared_ptr< std::mutex> mtx;
+
+   typedef std::vector<cv::Mat> clip;
+   typedef std::vector<std::shared_ptr<clip>> clip_vec;
+
+
    std::shared_ptr<std::thread> read_thread;
-   
+   bool read_multiple_finished;
+
+
+   std::shared_ptr<clip_vec> clips;
+
 public:// public members
-   
+   std::shared_ptr<std::vector<double>> indices;
+
 private:// private functions
-   
+
 public:// public functions
    //Open the video capture from either a video stream (device) or file
    //void open(const int dev_id);
@@ -110,12 +123,18 @@ public:// public functions
    // read a single frame from the image buffer
    np::ndarray read();
 
+   void cache_single_clip();
+
+   void cache_clips();
+
    void run();
 
    uint64_t size() { return imageBuffer->getSize(); }
    uint64_t buffer_size() { return imageBuffer->buffer_size(); }
    const xface::CaptureMeta &get_cap_meta() { return cap_meta; }
-   
+
+   py::list get_clips();
+
 public:// Operator overloads
    operator bool() { return cap_meta.valid; }
 
