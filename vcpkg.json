@@ -1,0 +1,16 @@
+{
+  "name": "viz",
+  "version-string": "0.1.0",
+  "description": "viz C++ project dependencies managed with vcpkg",
+  "dependencies": [
+    "boost-python",
+    "dlib",
+    "opencv4",
+    {
+      "name": "python3",
+      "features": [
+        "extensions"
+      ]
+    }
+  ]
+}
