@@ -9,7 +9,6 @@
 #include <dlib/image_processing/frontal_face_detector.h>
 
 #include "stream_tracker.h"
-#include "align/align.h"
 
 
 namespace stream_tracker

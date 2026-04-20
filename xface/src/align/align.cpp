@@ -4,16 +4,19 @@
 #include <numeric>
 #include <vector>
 
+#if VIZ_ENABLE_SIMPLEALIGN
 #include <dlib/image_transforms/interpolation.h>
 #include <dlib/opencv/cv_image.h>
 #include <opencv2/opencv.hpp>
 
 #include <LandmarkCoreIncludes.h>
 #include <ImageManipulationHelpers.h>
+#endif
 
 namespace xface
 {
 
+#if VIZ_ENABLE_SIMPLEALIGN
 LandmarkDetector::FaceModelParameters clmParameters; //TODO
 LandmarkDetector::CLNF clmModel;
 
@@ -149,5 +152,19 @@ cv::Mat align(const cv::Mat &img)
 
    return align;
 }
+
+#else
+
+void set_args(int argc, const char *argv[]) {
+   (void)argc;
+   (void)argv;
+}
+
+cv::Mat align(const cv::Mat &img)
+{
+   return img;
+}
+
+#endif
 
 } //namespace xface
