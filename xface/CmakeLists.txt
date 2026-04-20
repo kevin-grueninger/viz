@@ -1,109 +1,53 @@
 project(xface)
-cmake_minimum_required( VERSION 3.10 )
 
-set(CMAKE_C_STANDARD 11)
-set(CMAKE_CXX_STANDARD 17)
-
-
-file(GLOB_RECURSE SRC
-    src/*.cpp
-    include/*.hpp
-    include/*.h
+set(XFACE_SOURCES
+    src/xface.cpp
+    src/writer.cpp
+    src/align/align.cpp
 )
 
-#create vs filter
-file(GLOB_RECURSE ALIGN_FILES
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/align/*.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/align/*.h
+set(XFACE_HEADERS
+    include/xface.h
+    include/writer.h
+    include/align/align.h
+    include/xface_python.hpp
 )
 
-source_group("align" FILES ${ALIGN_FILES})
+add_library(xface SHARED ${XFACE_SOURCES} ${XFACE_HEADERS})
 
+if(NOT VIZ_BOOST_PYTHON_TARGET)
+    message(FATAL_ERROR "VIZ_BOOST_PYTHON_TARGET is not set. Configure root CMakeLists before xface.")
+endif()
 
-file(GLOB_RECURSE XREAD
-    ${CMAKE_SOURCE_DIR}/src/xread.cpp
-    ${CMAKE_SOURCE_DIR}/src/py_tracker/*.cpp
-    ${CMAKE_SOURCE_DIR}/src/py_tracker/*.hpp
+target_include_directories(xface PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+target_include_directories(xface SYSTEM PRIVATE ${Python3_INCLUDE_DIRS} ${Python3_NumPy_INCLUDE_DIRS})
+
+target_link_libraries(xface PRIVATE
+    ${VIZ_OPENCV_LINK_TARGETS}
+    dlib::dlib
+    Python3::Python
+    ${VIZ_BOOST_PYTHON_TARGET}
 )
 
-source_group("xread" FILES ${XREAD})
+if(VIZ_ENABLE_SIMPLEALIGN)
+    if(NOT EXISTS "${VIZ_SIMPLEALIGN_DIR}/CMakeLists.txt")
+        message(FATAL_ERROR "VIZ_ENABLE_SIMPLEALIGN=ON but VIZ_SIMPLEALIGN_DIR does not contain CMakeLists.txt: ${VIZ_SIMPLEALIGN_DIR}")
+    endif()
 
-
-# set(SRC
-#     ${CMAKE_SOURCE_DIR}/xface/xface_python.hpp
-#     ${CMAKE_SOURCE_DIR}/xface/xface.cpp
-#     # xface_python.hpp
-#     ../src/xread.cpp
-# )
-
-# set(HEADER
-#     ../include/xread.h
-#     ${CMAKE_SOURCE_DIR}/xface/xface.h
-# )
-
-set(PYTHON_DESIRED_VERSION 3.6)
-
-
-
-add_compile_definitions(BOOST_PYTHON_STATIC_LIB)
-
-add_library(xface SHARED ${SRC} ${XREAD} ${HDR})
-#add_dependencies(xface Boost dlib::dlib)
-target_link_options(xface PRIVATE /NODEFAULTLIB:"boost_numpy36-vc141-mt-x64-1_72.lib")
-target_link_options(xface PRIVATE /NODEFAULTLIB:"libboost_python36-vc141-mt-x64-1_72.lib")
-
-
-include_directories("${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_SOURCE_DIR}/include")
-
-
-####### Set pyboostcvconverter library
-#set(pybcvt_LIBRARY "F:/CodeRepo/Bachelor/pyboostcvconverter/lib/pbcvt_py3.lib" CACHE PATH pybcvt_LIBRARY)
-#set(pybcvt_INCLUDE_DIR "F:/CodeRepo/Bachelor/pyboostcvconverter/include" CACHE PATH pybcvt_INCLUDE_DIR)
-#######
-
-###### Numpy Failsafe - as this doesn't get set
-#set(Python_NumPy_INCLUDE_DIRS "F:/Programme/Python3.61/Lib/site-packages/numpy/core/include")
-
-target_include_directories(xface SYSTEM PRIVATE ${Boost_INCLUDE_DIR} ${Python3_INCLUDE_DIRS} ${Python3_NumPy_INCLUDE_DIRS})
-target_include_directories (xface PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-# target_link_libraries(xface PUBLIC OpenCV dlib::dlib Python3::Python Boost)
+    add_subdirectory(${VIZ_SIMPLEALIGN_DIR} ${CMAKE_BINARY_DIR}/_deps/simplealign-build)
+    target_compile_definitions(xface PRIVATE VIZ_ENABLE_SIMPLEALIGN=1)
+    target_link_libraries(xface PRIVATE OpenFace Utils)
+else()
+    target_compile_definitions(xface PRIVATE VIZ_ENABLE_SIMPLEALIGN=0)
+endif()
 
 set_target_properties(xface PROPERTIES
     VS_DEBUGGER_COMMAND "python.exe"
     VS_DEBUGGER_COMMAND_ARGUMENTS "-i run_xface.py Z:/Datasets/300VW/001/vid.avi"
-    # VS_DEBUGGER_ENVIRONMENT
     VS_DEBUGGER_WORKING_DIRECTORY "$(OutDir)"
-)
-
-# add_custom_target(CopyAndRename
-#     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_BINARY_DIR}/xface.dll ${CMAKE_BINARY_DIR}/xface.pyd
-# )
-
-#ENABLE COROUTINES
-set_target_properties(xface PROPERTIES SUFFIX ".pyd")
-
-
-######## Simple Align
-set (SIMPLEALIGN_DIR "C:/Users/thoraxe/Projekttest/SimpleAlign" CACHE PATH "SIMPLEALIGN_DIR")
-add_subdirectory(${SIMPLEALIGN_DIR} REQUIRED)
-# set (SIMPLEALIGN_LIBS_DIR "C:/Users/thoraxe/Projekttest/SimpleAlign/build/bin/Release")
-# include_directories(xface
-
-#     INTERFACE SYSTEM
-#     ${SIMPLEALIGN_DIR}/lib/local/LandmarkDetector/include/
-#     ${SIMPLEALIGN_DIR}/lib/local/Utilities/include/
-# )
-
-# add_dependencies(xface
-#     Openface
-
-# )
-
-target_link_libraries(xface PUBLIC
-    OpenCV
-    dlib::dlib
-    Boost
-    ${Python3_LIBRARIES}
-    OpenFace
-    Utils
+    SUFFIX ".pyd"
 )
