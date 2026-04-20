@@ -23,8 +23,10 @@ namespace fs = std::experimental::filesystem;
 // namespace py = boost::python;
 
 #include <boost/python.hpp>
+#if defined(VIZ_HAVE_NUMPY) && VIZ_HAVE_NUMPY
 #define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
 #include <numpy/arrayobject.h>
+#endif
 namespace py = boost::python;
 
 #include "xread.h"

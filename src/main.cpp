@@ -3,9 +3,7 @@
 
 #include <opencv2/highgui/highgui.hpp>
 #include <opencv2/opencv.hpp>
-#include <opencv2/shape/shape.hpp>
 
-#include <dlib/gui_widgets.h>
 #include <dlib/image_io.h>
 #include <dlib/image_processing/frontal_face_detector.h>
 #include <dlib/opencv/cv_image.h>
@@ -41,7 +39,8 @@ void read_images(cv::VideoCapture &cap) {
 
 void track_faces(xread::ImageBuffer &buff) {
   dlib::frontal_face_detector detector = dlib::get_frontal_face_detector();
-  cv::Mat img, face;
+  dlib::array2d<dlib::bgr_pixel> img;
+  cv::Mat face;
   for (;;) {
     cv::Mat frame = buff.pop();
 

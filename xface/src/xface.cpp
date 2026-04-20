@@ -264,6 +264,7 @@ int k = 0;
 
 inline py::object from_cv(const cv::Mat &mat)
 {
+#if defined(VIZ_HAVE_NUMPY) && VIZ_HAVE_NUMPY
    if (mat.empty()) {
       return py::object();
    }
@@ -288,6 +289,27 @@ inline py::object from_cv(const cv::Mat &mat)
                contiguous.total() * contiguous.elemSize());
 
    return py::object(py::handle<>(array));
+#else
+   py::list rows;
+   for (int r = 0; r < mat.rows; ++r)
+   {
+      py::list cols;
+      for (int c = 0; c < mat.cols; ++c)
+      {
+         if (mat.channels() == 1)
+         {
+            cols.append(static_cast<int>(mat.at<uint8_t>(r, c)));
+         }
+         else
+         {
+            const cv::Vec3b pixel = mat.at<cv::Vec3b>(r, c);
+            cols.append(py::make_tuple(pixel[0], pixel[1], pixel[2]));
+         }
+      }
+      rows.append(cols);
+   }
+   return rows;
+#endif
 }
 
 
@@ -307,16 +329,19 @@ uint64_t buffer_size() { return 0; }
 xface::CaptureMeta const &get_cap_meta(void)
 {
    //return alignXface->get_cap_meta();
-   return {};
+   static xface::CaptureMeta empty_meta;
+   return empty_meta;
 }
 
 void init()
 {
    Py_Initialize();
+#if defined(VIZ_HAVE_NUMPY) && VIZ_HAVE_NUMPY
    if (_import_array() < 0)
    {
       throw std::runtime_error("Failed to initialize NumPy C API");
    }
+#endif
 }
 
 

@@ -3,7 +3,6 @@
 #include <stdint.h>
 
 #include <opencv2/opencv.hpp>
-#include <dlib/gui_widgets.h>
 #include <dlib/image_io.h>
 #include <dlib/opencv/cv_image.h>
 #include <dlib/image_processing/frontal_face_detector.h>
@@ -39,9 +38,8 @@ Image track_stream(Image &video_stream_rgb)
 	unsigned height = video_stream_rgb.height;
 	unsigned size = width * height * sizeof(uint8_t);
 
-	cv::Mat img_mat;
-	img_mat.reserve(size);
-	memcpy(&(img_mat.at<unsigned>(0, 0)), &(*video_stream_rgb.data)[0], size);
+	cv::Mat img_mat(static_cast<int>(height), static_cast<int>(width), CV_8UC1);
+	memcpy(img_mat.data, video_stream_rgb.data->data(), size);
 
 	dlib::array2d<dlib::bgr_pixel> img;
 	dlib::assign_image(img, dlib::cv_image<dlib::bgr_pixel>(img_mat));
@@ -57,7 +55,10 @@ Image track_stream(Image &video_stream_rgb)
 	img_mat = cv::Mat(img_mat, face_rect);
 	cv::resize(img_mat, img_mat, {200, 200});
 
-	video_stream_rgb.data->resize(img_mat.size().area() * size);
-	memcpy(&((*video_stream_rgb.data)[0]), &(img_mat.at<unsigned>(0, 0)), size);
+	const size_t resized_size = img_mat.total() * img_mat.elemSize();
+	video_stream_rgb.data->resize(resized_size);
+	memcpy(video_stream_rgb.data->data(), img_mat.data, resized_size);
+
+	return video_stream_rgb;
 }
 } // namespace stream_tracker
