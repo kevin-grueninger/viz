@@ -19,7 +19,7 @@
 xread::ImageBuffer image_buffer;
 xread::ImageBuffer track_buffer;
 
-auto fmt = "F:/CodeRepo/Bachelor/viz/faces/face_%d%d.jpg";
+auto fmt = "faces/face_%d%d.jpg";
 
 void read_images(cv::VideoCapture &cap) {
   cv::Mat frame;
