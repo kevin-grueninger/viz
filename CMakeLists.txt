@@ -46,10 +46,35 @@ set(SHARED_SRC
 	src/py_tracker/py_tracker.cpp
 )
 
-find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter Development NumPy)
+find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter Development)
+find_package(Python3 3.11 QUIET COMPONENTS NumPy)
 find_package(OpenCV CONFIG REQUIRED)
+
+# Clear stale values that can prevent dlib from exporting imported targets
+# after prior in-tree/private builds.
+unset(dlib_BINARY_DIR CACHE)
+unset(dlib_SOURCE_DIR CACHE)
+unset(dlib_project_BINARY_DIR CACHE)
+unset(dlib_project_SOURCE_DIR CACHE)
 find_package(dlib CONFIG REQUIRED)
 find_package(Boost REQUIRED COMPONENTS python)
+
+set(VIZ_DLIB_LINK_TARGETS "")
+foreach(_dlib_target IN ITEMS
+	dlib::dlib
+	dlib::dlib_shared
+	dlib::dlib_all_source
+	dlib
+)
+	if(TARGET ${_dlib_target})
+		set(VIZ_DLIB_LINK_TARGETS ${_dlib_target})
+		break()
+	endif()
+endforeach()
+
+if(NOT VIZ_DLIB_LINK_TARGETS)
+	message(FATAL_ERROR "dlib was found but no usable CMake target or libraries were exposed.")
+endif()
 
 set(VIZ_BOOST_PYTHON_TARGET "")
 foreach(_boost_python_target IN ITEMS
@@ -87,10 +112,14 @@ target_include_directories(${PROJECT_NAME} PRIVATE ${PROJECT_SOURCE_DIR}/include
 target_include_directories(ssidlib PRIVATE ${PROJECT_SOURCE_DIR}/include)
 target_include_directories(vizshared PRIVATE ${PROJECT_SOURCE_DIR}/include)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE ${VIZ_OPENCV_LINK_TARGETS} dlib::dlib)
-target_link_libraries(ssidlib PRIVATE ${VIZ_OPENCV_LINK_TARGETS} dlib::dlib)
-target_link_libraries(vizshared PRIVATE ${VIZ_OPENCV_LINK_TARGETS} dlib::dlib Python3::Python ${VIZ_BOOST_PYTHON_TARGET})
-target_include_directories(vizshared SYSTEM PRIVATE ${Python3_INCLUDE_DIRS} ${Python3_NumPy_INCLUDE_DIRS})
+target_link_libraries(${PROJECT_NAME} PRIVATE ${VIZ_OPENCV_LINK_TARGETS} ${VIZ_DLIB_LINK_TARGETS})
+target_link_libraries(ssidlib PRIVATE ${VIZ_OPENCV_LINK_TARGETS} ${VIZ_DLIB_LINK_TARGETS})
+target_link_libraries(vizshared PRIVATE ${VIZ_OPENCV_LINK_TARGETS} ${VIZ_DLIB_LINK_TARGETS} Python3::Python ${VIZ_BOOST_PYTHON_TARGET})
+target_include_directories(vizshared SYSTEM PRIVATE ${Python3_INCLUDE_DIRS})
+
+if(Python3_NumPy_FOUND)
+	target_include_directories(vizshared SYSTEM PRIVATE ${Python3_NumPy_INCLUDE_DIRS})
+endif()
 
 set_target_properties(vizshared PROPERTIES OUTPUT_NAME "viz")
 set_target_properties(vizshared PROPERTIES SUFFIX ".pyd")
