@@ -3,8 +3,10 @@
 #include <vector>
 #include <memory>
 #include <algorithm>
+#include <cstring>
 #include <condition_variable>
 #include <mutex>
+#include <stdexcept>
 
 
 #include <opencv2/opencv.hpp>
@@ -14,7 +16,6 @@
 #include <boost/python.hpp>
 
 namespace py = boost::python;
-namespace np = boost::python::numpy;
 
 
 
@@ -30,7 +31,7 @@ namespace xface
 
 
 
-np::ndarray from_cv(const cv::Mat &mat);
+py::object from_cv(const cv::Mat &mat);
 
 
 
@@ -69,21 +70,12 @@ void AlignXface::open(const std::string path)
 }
 
 // read a single frame from the image buffer
-np::ndarray AlignXface::read()
+py::object AlignXface::read()
 {
    std::cout << " --- buffered frames: " << imageBuffer->getSize() << "\n";
    auto mat = imageBuffer->pop();
 
-   py::tuple shape = py::make_tuple(mat.rows, mat.cols, 3);
-   py::tuple stride = py::make_tuple(mat.cols * 3, 3, 1);
-
-   return np::from_data(
-      mat.data,
-      np::dtype::get_builtin<unsigned char>(),
-      shape,
-      stride,
-      py::object()
-   );
+   return from_cv(mat);
 }
 
 
@@ -270,18 +262,32 @@ int k = 0;
 
 
 
- inline np::ndarray from_cv(const cv::Mat &mat)
+inline py::object from_cv(const cv::Mat &mat)
 {
-   py::tuple shape  = py::make_tuple(mat.rows, mat.cols, 3);
-   py::tuple stride = py::make_tuple(mat.cols * 3, 3, 1);
+   if (mat.empty()) {
+      return py::object();
+   }
 
-   return np::from_data (
-      mat.data,
-      np::dtype::get_builtin<unsigned char>(),
-      shape,
-      stride,
-      py::object()
-   );
+   cv::Mat contiguous = mat.isContinuous() ? mat : mat.clone();
+   int channels = contiguous.channels();
+
+   npy_intp dims[3] = {
+      static_cast<npy_intp>(contiguous.rows),
+      static_cast<npy_intp>(contiguous.cols),
+      static_cast<npy_intp>(channels)
+   };
+
+   int ndims = channels > 1 ? 3 : 2;
+   PyObject* array = PyArray_SimpleNew(ndims, dims, NPY_UINT8);
+   if (array == nullptr) {
+      throw py::error_already_set();
+   }
+
+   std::memcpy(PyArray_DATA(reinterpret_cast<PyArrayObject*>(array)),
+               contiguous.data,
+               contiguous.total() * contiguous.elemSize());
+
+   return py::object(py::handle<>(array));
 }
 
 
@@ -307,8 +313,10 @@ xface::CaptureMeta const &get_cap_meta(void)
 void init()
 {
    Py_Initialize();
-   np::initialize();
-   //[&]() { import_array();return NUMPY_IMPORT_ARRAY_RETVAL; }();
+   if (_import_array() < 0)
+   {
+      throw std::runtime_error("Failed to initialize NumPy C API");
+   }
 }
 
 

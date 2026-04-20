@@ -23,9 +23,9 @@ namespace fs = std::experimental::filesystem;
 // namespace py = boost::python;
 
 #include <boost/python.hpp>
-#include <boost/python/numpy.hpp>
+#define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
+#include <numpy/arrayobject.h>
 namespace py = boost::python;
-namespace np = boost::python::numpy;
 
 #include "xread.h"
 
@@ -121,7 +121,7 @@ public:// public functions
    void open(const std::string path);
 
    // read a single frame from the image buffer
-   np::ndarray read();
+   py::object read();
 
    void cache_single_clip();
 
